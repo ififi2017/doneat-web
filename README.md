@@ -1,0 +1,46 @@
+# DoneAt web
+
+DoneAt 4.0 on the web, served at `web.doneat.app`. A static SvelteKit app on
+Cloudflare Workers, in the Fill look the iOS and Android apps use.
+
+Hours and pay never leave the browser. The only server code is a stateless
+Worker that sends `/` to the visitor's language.
+
+## Rules
+
+Countdown, pay, summary and share-link rules come from
+[Off-Work-Countdown](https://github.com/ififi2017/Off-Work-Countdown), pinned
+as a submodule at `vendor/off-work-countdown` on a `rules-*` tag. They are
+imported read-only as `@/lib/…`; their tests run here too. To move to a newer
+tag:
+
+```bash
+git -C vendor/off-work-countdown fetch --tags && git -C vendor/off-work-countdown checkout rules-YYYY.MM.DD
+```
+
+## Develop
+
+```bash
+git clone --recurse-submodules https://github.com/ififi2017/doneat-web.git
+npm ci
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Type and Svelte checks |
+| `npm test` | Unit tests, including the shared rule tests |
+| `npm run build` | Static site in `build/` |
+| `npm run check:size` | First-load JavaScript budget (60 KB gzip) |
+| `npm run preview:worker` | Build output behind the Worker, on port 8788 |
+| `npm run font:digits` | Rebuild the digit font subset |
+
+## Fonts
+
+- Digits: Roboto Flex (OFL-1.1), pinned to width 151, weight 1000, optical
+  size 144 and cut to `0–9 : . , % + −` by `scripts/build-digits-font.mjs`.
+- Text: Geist (OFL-1.1).
+
+## License
+
+[MPL-2.0](LICENSE).

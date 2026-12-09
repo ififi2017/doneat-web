@@ -1,0 +1,8 @@
+node_modules
+/build
+/.svelte-kit
+/.wrangler
+/.lighthouseci
+.env
+.env.*
+.DS_Store
