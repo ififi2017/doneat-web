@@ -1,0 +1,11 @@
+{
+  "setupTitle": "何時に始まって、何時に終わる？",
+  "setupNote": "一度設定すればカウントダウンが始まります。データはこのブラウザにだけ保存されます。",
+  "todayFull": "今日のゲージ {{percent}}%",
+  "doneHours": "今日は {{hours}} 働きました。",
+  "doneHoursEarned": "今日は {{hours}} 働いて、{{amount}} 稼ぎました。",
+  "reminderAndPay": "リマインダーと給与",
+  "languageRow": "言語",
+  "optional": "任意",
+  "storedLocally": "シフトと給与はこのブラウザにだけ保存されます。"
+}

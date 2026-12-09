@@ -1,0 +1,11 @@
+{
+  "setupTitle": "A che ora inizi e finisci?",
+  "setupNote": "Impostalo una volta e il conto alla rovescia parte. Tutto resta in questo browser.",
+  "todayFull": "Oggi pieno al {{percent}}%",
+  "doneHours": "Oggi hai lavorato {{hours}}.",
+  "doneHoursEarned": "Oggi hai lavorato {{hours}} e guadagnato {{amount}}.",
+  "reminderAndPay": "Promemoria e stipendio",
+  "languageRow": "Lingua",
+  "optional": "Facoltativo",
+  "storedLocally": "Orari e stipendio restano in questo browser."
+}

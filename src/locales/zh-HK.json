@@ -1,0 +1,11 @@
+{
+  "setupTitle": "幾點返工、幾點收工？",
+  "setupNote": "設好就開始倒數。資料只存喺呢個瀏覽器入面。",
+  "todayFull": "今日呢一格 {{percent}}%",
+  "doneHours": "今日做咗 {{hours}}。",
+  "doneHoursEarned": "今日做咗 {{hours}}，已經袋咗 {{amount}}。",
+  "reminderAndPay": "提醒同薪金",
+  "languageRow": "語言",
+  "optional": "選填",
+  "storedLocally": "班次同薪金只存喺呢個瀏覽器入面。"
+}

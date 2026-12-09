@@ -21,5 +21,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "worker/**/*.test.ts", ...upstreamRuleTests],
     environment: "node",
+    // Parity scenarios use wall-clock times; pin the zone so they run the same anywhere.
+    env: { TZ: "Asia/Taipei" },
   },
 });

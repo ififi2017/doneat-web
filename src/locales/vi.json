@@ -1,0 +1,11 @@
+{
+  "setupTitle": "Bạn bắt đầu và kết thúc công việc lúc mấy giờ?",
+  "setupNote": "Đặt một lần là bắt đầu đếm ngược. Mọi dữ liệu chỉ nằm trong trình duyệt này.",
+  "todayFull": "Hôm nay đã đầy {{percent}}%",
+  "doneHours": "Hôm nay bạn đã làm {{hours}}.",
+  "doneHoursEarned": "Hôm nay bạn đã làm {{hours}} và kiếm được {{amount}}.",
+  "reminderAndPay": "Nhắc nhở và lương",
+  "languageRow": "Ngôn ngữ",
+  "optional": "Không bắt buộc",
+  "storedLocally": "Ca làm và lương của bạn chỉ nằm trong trình duyệt này."
+}

@@ -1,0 +1,11 @@
+{
+  "setupTitle": "¿A qué hora empiezas y terminas?",
+  "setupNote": "Configúralo una vez y empieza la cuenta atrás. Todo se queda en este navegador.",
+  "todayFull": "Hoy va al {{percent}} %",
+  "doneHours": "Hoy has trabajado {{hours}}.",
+  "doneHoursEarned": "Hoy has trabajado {{hours}} y has ganado {{amount}}.",
+  "reminderAndPay": "Recordatorio y salario",
+  "languageRow": "Idioma",
+  "optional": "Opcional",
+  "storedLocally": "Tu horario y tu salario se quedan en este navegador."
+}

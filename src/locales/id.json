@@ -1,0 +1,11 @@
+{
+  "setupTitle": "Jam berapa kamu mulai dan selesai kerja?",
+  "setupNote": "Atur sekali, hitung mundur langsung berjalan. Semua tetap di browser ini.",
+  "todayFull": "Hari ini terisi {{percent}}%",
+  "doneHours": "Hari ini kamu bekerja {{hours}}.",
+  "doneHoursEarned": "Hari ini kamu bekerja {{hours}} dan mendapat {{amount}}.",
+  "reminderAndPay": "Pengingat dan gaji",
+  "languageRow": "Bahasa",
+  "optional": "Opsional",
+  "storedLocally": "Jadwal dan gajimu tetap di browser ini."
+}

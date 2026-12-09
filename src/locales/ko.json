@@ -1,0 +1,11 @@
+{
+  "setupTitle": "몇 시에 출근하고 몇 시에 퇴근하나요?",
+  "setupNote": "한 번 설정하면 카운트다운이 시작돼요. 데이터는 이 브라우저에만 저장돼요.",
+  "todayFull": "오늘 채운 만큼 {{percent}}%",
+  "doneHours": "오늘 {{hours}} 일했어요.",
+  "doneHoursEarned": "오늘 {{hours}} 일하고 {{amount}} 벌었어요.",
+  "reminderAndPay": "알림과 급여",
+  "languageRow": "언어",
+  "optional": "선택",
+  "storedLocally": "근무 시간과 급여는 이 브라우저에만 저장돼요."
+}
