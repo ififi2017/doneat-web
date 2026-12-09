@@ -150,3 +150,114 @@ export async function drawShareCard(card: ShareCard): Promise<ShareImage> {
   );
   return { blob, objectUrl: URL.createObjectURL(blob) };
 }
+
+export interface CompareCard {
+  headline: string;
+  tiles: { label: string; time: string; caption: string; fill: number }[];
+  footer: string;
+  emoji: string;
+  url: string;
+  brand: string;
+  rtl?: boolean;
+}
+
+/** Breaks a line at spaces, or anywhere in scripts without them. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
+  const words = /\s/.test(text) ? text.split(/(\s+)/) : [...text];
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    if (line && ctx.measureText(line + w).width > max) {
+      lines.push(line.trim());
+      line = w.trimStart();
+    } else line += w;
+  }
+  if (line.trim()) lines.push(line.trim());
+  return lines;
+}
+
+/** The reply card: who is off first, as two Fill tiles side by side. */
+export async function drawCompareCard(card: CompareCard): Promise<ShareImage> {
+  const W = 1080;
+  const H = 1080;
+  await Promise.all([document.fonts.load(`700 40px ${BODY}`), document.fonts.load(`1000 100px ${DIGITS}`, "0123456789:")]).catch(
+    () => undefined,
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas");
+  const rtl = Boolean(card.rtl);
+  const x = rtl ? W - PAD : PAD;
+  ctx.direction = rtl ? "rtl" : "ltr";
+  ctx.textAlign = "start";
+
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PLUM;
+  ctx.font = `700 44px ${BODY}`;
+  ctx.fillText(card.brand, x, 120);
+
+  let y = 220;
+  if (card.emoji && emojiDraws(card.emoji)) {
+    ctx.font = `96px ${EMOJI}`;
+    ctx.fillText(card.emoji, x, y + 20);
+    y += 110;
+  }
+  ctx.fillStyle = PLUM;
+  ctx.font = `800 64px ${BODY}`;
+  for (const line of wrap(ctx, card.headline, W - PAD * 2).slice(0, 2)) {
+    ctx.fillText(line, x, y + 50);
+    y += 78;
+  }
+
+  // Two tiles; in right-to-left the first sits on the right.
+  const gap = 32;
+  const tw = (W - PAD * 2 - gap) / 2;
+  const th = 340;
+  const ty = Math.max(y + 40, 470);
+  card.tiles.slice(0, 2).forEach((tile, i) => {
+    const tx = rtl ? W - PAD - tw - i * (tw + gap) : PAD + i * (tw + gap);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tw, th, 36);
+    ctx.clip();
+    ctx.fillStyle = "#fbe3bd";
+    ctx.fillRect(tx, ty, tw, th);
+    const level = Math.min(1, Math.max(0, tile.fill));
+    ctx.fillStyle = ORANGE;
+    ctx.fillRect(tx, ty + th * (1 - level), tw, th * level);
+    ctx.restore();
+
+    const ix = rtl ? tx + tw - 36 : tx + 36;
+    ctx.fillStyle = PLUM;
+    ctx.font = `700 40px ${BODY}`;
+    ctx.fillText(tile.label, ix, ty + 70);
+    ctx.font = `1000 ${fit(ctx, tile.time, DIGITS, 1000, 150, tw - 72)}px ${DIGITS}`;
+    ctx.direction = "ltr";
+    ctx.textAlign = rtl ? "right" : "left";
+    ctx.fillText(tile.time, ix, ty + 220);
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.textAlign = "start";
+    ctx.font = `600 36px ${BODY}`;
+    ctx.fillText(tile.caption, ix, ty + th - 44);
+  });
+
+  const qrSize = 150;
+  const qr = document.createElement("canvas");
+  await QRCode.toCanvas(qr, card.url, { margin: 1, width: qrSize, color: { dark: PLUM, light: CREAM } });
+  const qx = rtl ? PAD : W - PAD - qrSize;
+  const qy = H - PAD - qrSize + 20;
+  ctx.drawImage(qr, qx, qy, qrSize, qrSize);
+  ctx.fillStyle = PLUM;
+  ctx.font = `700 40px ${BODY}`;
+  ctx.fillText(card.footer, x, qy + 70);
+  ctx.font = `500 30px ${BODY}`;
+  ctx.fillText(formatShareDisplayUrl(card.url), x, qy + 120);
+
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/png"),
+  );
+  return { blob, objectUrl: URL.createObjectURL(blob) };
+}

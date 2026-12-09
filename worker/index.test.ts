@@ -12,8 +12,30 @@ describe("worker", () => {
       { ASSETS: assets },
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toBe("/zh-TW/?s=0900-1800&from=share");
+    expect(res.headers.get("Location")).toBe("/zh-TW/share/?s=0900-1800&from=share");
     expect(res.headers.get("Vary")).toBe("Accept-Language");
+  });
+
+  it("sends /share to the share page in the visitor's language", async () => {
+    for (const path of ["/share", "/share/"]) {
+      const res = await worker.fetch(
+        new Request(`https://web.doneat.app${path}?s=0900-1800&vs=1000-1900&from=reply&utm_source=share`, {
+          headers: { "Accept-Language": "ja" },
+        }),
+        { ASSETS: assets },
+      );
+      expect(res.headers.get("Location")).toBe("/ja/share/?s=0900-1800&vs=1000-1900&from=reply&utm_source=share");
+    }
+  });
+
+  it("sends only real share links on / to the share page", async () => {
+    const at = async (q: string) =>
+      (await worker.fetch(new Request(`https://web.doneat.app/${q}`), { ASSETS: assets })).headers.get("Location");
+    expect(await at("?from=share-plan")).toBe("/en/share/?from=share-plan");
+    expect(await at("?g=0900-1800,1000-1900&from=share")).toBe("/en/share/?g=0900-1800,1000-1900&from=share");
+    expect(await at("?s=2500-1800&from=share")).toBe("/en/?s=2500-1800&from=share");
+    expect(await at("?s=0900-1800")).toBe("/en/?s=0900-1800");
+    expect(await at("?utm_source=x")).toBe("/en/?utm_source=x");
   });
 
   it("falls back to English", async () => {

@@ -1,0 +1,61 @@
+import { locales } from "$lib/locale";
+import { loadStrings } from "$lib/strings.server";
+import type { EntryGenerator, PageServerLoad } from "./$types";
+
+export const entries: EntryGenerator = () => locales.map((lang) => ({ lang }));
+
+/** The share landing's own sentences; the drawer's come from the layout. */
+const KEYS = [
+  "shareAskEnd",
+  "shareAskRemaining",
+  "shareCardEarlier",
+  "shareCardFooter",
+  "shareCardLater",
+  "shareCardMe",
+  "shareCardSame",
+  "shareChangeTime",
+  "shareChipsLabel",
+  "shareDownloadAndroid",
+  "shareDownloadAppStore",
+  "shareDownloadIphone",
+  "shareDownloadPlayStore",
+  "shareDownloadTitle",
+  "shareDownloadTitleAndroid",
+  "shareDurationHours",
+  "shareDurationHoursMinutes",
+  "shareDurationMinutes",
+  "shareGroupFrom",
+  "shareLandingFrom",
+  "shareLandingReplyFrom",
+  "shareOnlyMine",
+  "sharePlanBody",
+  "sharePlanExample",
+  "sharePlanFree",
+  "sharePlanFrom",
+  "sharePlanTitle",
+  "shareReplyAgain",
+  "shareReplyButton",
+  "shareReplyResultEarlier",
+  "shareReplyResultLater",
+  "shareReplyTextEarlier",
+  "shareReplyTextLater",
+  "shareReplyTextSame",
+  "shareResultEarlier",
+  "shareResultLater",
+  "shareResultSame",
+  "shareStartLine",
+  "shareSubDone",
+  "shareSubEarlier",
+  "shareSubLater",
+  "shareSubSame",
+  "shareTheyLabel",
+  "shareTileFull",
+  "shareTileShift",
+  "shareTileTheyAreOff",
+  "shareTileUntilOff",
+  "shareYouLabel",
+  "startTime",
+  "endTime",
+] as const;
+
+export const load: PageServerLoad = ({ params }) => ({ landingStrings: loadStrings(params.lang, KEYS) });

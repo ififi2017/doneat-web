@@ -14,7 +14,8 @@
     type Shift,
   } from "@/lib/share";
   import { format as fmt, type Strings } from "$lib/i18n";
-  import { drawShareCard, type ShareFormat, type ShareImage } from "$lib/share/image";
+  import { drawCompareCard, drawShareCard, type ShareFormat, type ShareImage } from "$lib/share/image";
+  import type { ReplyContent } from "$lib/share/landing";
   import { SHARE_BASE_URL } from "$lib/share/site";
   import Sheet from "./Sheet.svelte";
 
@@ -32,6 +33,8 @@
     done,
     countdown,
     fill,
+    reply = null,
+    title,
   }: {
     open?: boolean;
     strings: Strings;
@@ -42,6 +45,12 @@
     countdown: string;
     /** 0–1 */
     fill: number;
+    /**
+     * Replying from a share landing: the card shows both shifts and the
+     * link sends the other person's shift back as `vs`.
+     */
+    reply?: ReplyContent | null;
+    title?: string;
   } = $props();
 
   const MOOD_KEY = "shareMood";
@@ -57,7 +66,8 @@
 
   let tab = $state<"image" | "text">("image");
   let cardFormat = $state<ShareFormat>("square");
-  let moodId = $state(readMood());
+  // A reply starts from a mood that fits its result.
+  let moodId = $state(untrack(() => (reply ? getMood(reply.moodId).id : readMood())));
   let image = $state<ShareImage | null>(null);
   let failed = $state(false);
   let copied = $state<"image" | "text" | null>(null);
@@ -71,8 +81,11 @@
   }
 
   const mood = $derived(getMood(moodId));
-  const message = $derived(done ? strings.shareOffWorkText : fmt(strings.shareText, { time: countdown }));
-  const textUrl = $derived(buildShareUrl(SHARE_BASE_URL, "text", shift));
+  const message = $derived(
+    reply ? reply.message : done ? strings.shareOffWorkText : fmt(strings.shareText, { time: countdown }),
+  );
+  const linkOptions = $derived(reply ? { vs: reply.vs } : {});
+  const textUrl = $derived(buildShareUrl(SHARE_BASE_URL, "text", shift, linkOptions));
   const fullText = $derived(buildShareText({ emoji: mood.emoji, message, url: textUrl }));
   const nativeShare = canNativeShare();
   const canCopyImage = typeof ClipboardItem !== "undefined" && Boolean(navigator.clipboard?.write);
@@ -83,13 +96,24 @@
   const shiftKey = $derived(`${shift.start}-${shift.end}`);
   const isDone = $derived(done);
   const emoji = $derived(mood.emoji);
+  const replyKey = $derived(reply ? `${reply.headline}|${reply.vs.start}-${reply.vs.end}` : "");
   $effect(() => {
     if (!open || tab !== "image") return;
-    const inputs = { cardFormat, emoji, done: isDone, shiftKey };
+    const inputs = { cardFormat, emoji, done: isDone, shiftKey, replyKey };
     let cancelled = false;
     untrack(() => {
       failed = false;
-      drawShareCard({
+      const drawing = reply
+        ? drawCompareCard({
+            headline: reply.headline,
+            tiles: reply.tiles,
+            footer: reply.footer,
+            emoji: inputs.emoji,
+            url: buildShareUrl(SHARE_BASE_URL, "image", shift, { vs: reply.vs }),
+            brand: "DoneAt",
+            rtl,
+          })
+        : drawShareCard({
         format: inputs.cardFormat,
         headline: inputs.done ? "" : strings.shareImageHeadline,
         big: inputs.done ? strings.offWorkTime : countdown,
@@ -99,7 +123,8 @@
         url: buildShareUrl(SHARE_BASE_URL, "image", shift),
         brand: "DoneAt",
         rtl,
-      })
+      });
+      drawing
         .then((next) => {
           if (cancelled) return URL.revokeObjectURL(next.objectUrl);
           if (image) URL.revokeObjectURL(image.objectUrl);
@@ -175,7 +200,7 @@
   }
 </script>
 
-<Sheet bind:open title={strings.shareTitle}>
+<Sheet bind:open title={title ?? strings.shareTitle}>
   <div class="segmented" role="tablist">
     <button type="button" role="tab" aria-selected={tab === "image"} onclick={() => (tab = "image")}>{strings.shareTabImage}</button>
     <button type="button" role="tab" aria-selected={tab === "text"} onclick={() => (tab = "text")}>{strings.shareTabText}</button>
@@ -188,13 +213,13 @@
       {:else if failed}
         <p class="hint">{strings.shareTitle}</p>
       {/if}
-      <div class="segmented formats">
+      {#if !reply}<div class="segmented formats">
         {#each ["square", "story"] as const as f (f)}
           <button type="button" aria-pressed={cardFormat === f} onclick={() => (cardFormat = f)}>
             {f === "square" ? strings.shareFormatSquare : strings.shareFormatStory}
           </button>
         {/each}
-      </div>
+      </div>{/if}
     {:else}
       <p class="bubble">{mood.emoji} {message} <span class="link">{formatShareDisplayUrl(textUrl)}</span></p>
     {/if}
