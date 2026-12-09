@@ -29,6 +29,7 @@
     "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/qrcode": "^1.5.6",
+    "opentype.js": "^2.0.0",
     "simple-icons": "^16.40.0",
     "subset-font": "^2.10.0",
     "svelte": "^5.60.2",

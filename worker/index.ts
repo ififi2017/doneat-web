@@ -1,5 +1,7 @@
-import { parseShareParams } from "../vendor/off-work-countdown/lib/share";
-import { pickLocale } from "../src/lib/locale";
+import { decodeShift, parseShareParams } from "../vendor/off-work-countdown/lib/share";
+import { isLocale, pickLocale } from "../src/lib/locale";
+import { sharePreviewPng } from "./og";
+import { withShareMeta } from "./share-meta";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -7,10 +9,13 @@ interface Env {
 
 /**
  * The only code that runs on the server. It is stateless: it keeps no logs
- * and stores nothing. It answers "/" and "/share" with a redirect to the
- * visitor's language, keeping the query string, and hands everything else
- * to the static files. A share link that lands on "/" goes to the share
- * page, so every share opens the same landing.
+ * and stores nothing. It does three things, and hands everything else to
+ * the static files:
+ *
+ * - "/" and "/share" redirect to the visitor's language, keeping the query;
+ *   a share link that lands on "/" goes to the share page.
+ * - "/{lang}/share/" with a valid `s` gets that shift's link preview.
+ * - "/og/share.png?s=…" draws the preview image. It reads only `s`.
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -28,9 +33,37 @@ export default {
         },
       });
     }
-    return env.ASSETS.fetch(request);
+    if (url.pathname === "/og/share.png") return previewImage(url);
+
+    const page = /^\/([^/]+)\/share\/?$/.exec(url.pathname);
+    const shift = page && isLocale(page[1]) ? decodeShift(url.searchParams.get("s")) : null;
+    const response = await env.ASSETS.fetch(request);
+    if (!page || !shift || !response.ok || !response.headers.get("Content-Type")?.includes("text/html")) return response;
+    const headers = new Headers(response.headers);
+    headers.delete("Content-Length");
+    headers.delete("ETag");
+    // Previews need an absolute https address, whatever the request came in as.
+    return new Response(withShareMeta(await response.text(), page[1], shift, `https://${url.host}`), { status: 200, headers });
   },
 };
+
+/** One image per clock-out time: drawn once, then served from the edge cache. */
+async function previewImage(url: URL): Promise<Response> {
+  const shift = decodeShift(url.searchParams.get("s"));
+  if (!shift) return new Response("Not found", { status: 404 });
+  const key = new Request(`${url.origin}/og/share.png?end=${shift.end.replace(":", "")}`);
+  const cache = typeof caches === "undefined" ? null : (caches as unknown as { default: Cache }).default;
+  const hit = await cache?.match(key);
+  if (hit) return hit;
+  const response = new Response(await sharePreviewPng(shift.end), {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable",
+    },
+  });
+  await cache?.put(key, response.clone());
+  return response;
+}
 
 /** A query a share landing can read: a valid shift, group or a plan share. */
 function isShareLink(search: string): boolean {

@@ -8,9 +8,9 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // Only "/" and "/share" need code (the language redirect); everything
-    // else is a file.
-    "run_worker_first": ["/", "/share", "/share/"]
+    // Code runs only for the language redirects, the share page's link
+    // preview and its image; everything else is a file.
+    "run_worker_first": ["/", "/share", "/share/", "/*/share", "/*/share/", "/og/*"]
   },
   "observability": { "enabled": false },
   "routes": [{ "pattern": "web.doneat.app", "custom_domain": true }]
