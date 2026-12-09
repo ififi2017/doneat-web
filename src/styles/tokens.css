@@ -1,0 +1,56 @@
+/*
+ * Fill palette, matching the values iOS 4.0 ships (Android uses the same).
+ * Light: cream ground, orange water, plum text.
+ * Dark: night ground, a step-down orange water, cream text — not a swap of
+ * cream and plum. Text on orange is always plum. The overtime layer above a
+ * full shift is dusk purple in dark mode.
+ */
+:root {
+  --cream: #fff1d8;
+  --orange: #f97316;
+  --plum: #2b1935;
+  --night: #160d1c;
+  --orange-dark: #ea6a12;
+  --dusk: #6e4a86;
+
+  --ground: var(--cream);
+  --water: var(--orange);
+  --ink: var(--plum);
+  --ink-on-water: var(--plum);
+  --overtime: var(--orange);
+  --divider: color-mix(in srgb, var(--plum) 14%, transparent);
+
+  --font-body: "Geist Variable", system-ui, -apple-system, "PingFang TC", "PingFang SC",
+    "Hiragino Sans", "Noto Sans CJK", "Noto Sans", sans-serif;
+  --font-digits: "DoneAt Digits", var(--font-body);
+
+  --text-body: 1rem;
+  --text-title: 1.125rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: var(--night);
+    --water: var(--orange-dark);
+    --ink: var(--cream);
+    --overtime: var(--dusk);
+    --divider: color-mix(in srgb, var(--cream) 16%, transparent);
+    color-scheme: dark;
+  }
+}
+
+/* Digits only: Roboto Flex pinned to width 151, weight 1000, optical size 144. */
+@font-face {
+  font-family: "DoneAt Digits";
+  src: url("/fonts/doneat-digits.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+0025, U+002B, U+002C, U+002E, U+0030-003A, U+2212;
+}

@@ -1,0 +1,4 @@
+[submodule "vendor/off-work-countdown"]
+	path = vendor/off-work-countdown
+	url = https://github.com/ififi2017/Off-Work-Countdown.git
+	shallow = true
