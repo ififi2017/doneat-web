@@ -18,7 +18,11 @@
   --ink: var(--plum);
   --ink-on-water: var(--plum);
   --overtime: var(--orange);
-  --divider: color-mix(in srgb, var(--plum) 14%, transparent);
+  --divider: color-mix(in srgb, var(--plum) 18%, transparent);
+  --muted: color-mix(in srgb, var(--plum) 68%, transparent);
+  /* Text and lines drawn on the water are always plum. */
+  --divider-on-water: color-mix(in srgb, var(--plum) 35%, transparent);
+  --muted-on-water: color-mix(in srgb, var(--plum) 78%, transparent);
 
   --font-body: "Geist Variable", system-ui, -apple-system, "PingFang TC", "PingFang SC",
     "Hiragino Sans", "Noto Sans CJK", "Noto Sans", sans-serif;
@@ -36,15 +40,27 @@
   color-scheme: light;
 }
 
+/* Dark: the system says so (unless the user picked light), or the user did. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ground: var(--night);
     --water: var(--orange-dark);
     --ink: var(--cream);
     --overtime: var(--dusk);
     --divider: color-mix(in srgb, var(--cream) 16%, transparent);
+    --muted: color-mix(in srgb, var(--cream) 68%, transparent);
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --ground: var(--night);
+  --water: var(--orange-dark);
+  --ink: var(--cream);
+  --overtime: var(--dusk);
+  --divider: color-mix(in srgb, var(--cream) 16%, transparent);
+  --muted: color-mix(in srgb, var(--cream) 68%, transparent);
+  color-scheme: dark;
 }
 
 /* Digits only: Roboto Flex pinned to width 151, weight 1000, optical size 144. */

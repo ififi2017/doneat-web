@@ -1,0 +1,11 @@
+{
+  "setupTitle": "When do you start and finish?",
+  "setupNote": "Set it once and the countdown begins. Everything stays in this browser.",
+  "todayFull": "Today is {{percent}}% full",
+  "doneHours": "You worked {{hours}} today.",
+  "doneHoursEarned": "You worked {{hours}} today and earned {{amount}}.",
+  "reminderAndPay": "Reminder and Pay",
+  "languageRow": "Language",
+  "optional": "Optional",
+  "storedLocally": "Your shift and pay stay in this browser."
+}

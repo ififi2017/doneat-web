@@ -1,0 +1,11 @@
+{
+  "setupTitle": "幾點上班、幾點下班？",
+  "setupNote": "設好就開始倒數。資料只存在這個瀏覽器裡。",
+  "todayFull": "今天這一格 {{percent}}%",
+  "doneHours": "今天上了 {{hours}}。",
+  "doneHoursEarned": "今天上了 {{hours}}，已入袋 {{amount}}。",
+  "reminderAndPay": "提醒與薪資",
+  "languageRow": "語言",
+  "optional": "選填",
+  "storedLocally": "班次和薪資只存在這個瀏覽器裡。"
+}

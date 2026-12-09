@@ -1,0 +1,11 @@
+{
+  "setupTitle": "A que horas você começa e termina?",
+  "setupNote": "Configure uma vez e a contagem começa. Tudo fica neste navegador.",
+  "todayFull": "Hoje está {{percent}}% cheio",
+  "doneHours": "Hoje você trabalhou {{hours}}.",
+  "doneHoursEarned": "Hoje você trabalhou {{hours}} e ganhou {{amount}}.",
+  "reminderAndPay": "Lembrete e salário",
+  "languageRow": "Idioma",
+  "optional": "Opcional",
+  "storedLocally": "Seu turno e salário ficam neste navegador."
+}

@@ -1,0 +1,11 @@
+{
+  "setupTitle": "À quelle heure commencez-vous et finissez-vous ?",
+  "setupNote": "Réglez-le une fois et le compte à rebours démarre. Tout reste dans ce navigateur.",
+  "todayFull": "Journée remplie à {{percent}} %",
+  "doneHours": "Vous avez travaillé {{hours}} aujourd’hui.",
+  "doneHoursEarned": "Vous avez travaillé {{hours}} aujourd’hui et gagné {{amount}}.",
+  "reminderAndPay": "Rappel et salaire",
+  "languageRow": "Langue",
+  "optional": "Facultatif",
+  "storedLocally": "Vos horaires et votre salaire restent dans ce navigateur."
+}

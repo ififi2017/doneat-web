@@ -1,0 +1,11 @@
+{
+  "setupTitle": "Wann fängst du an, wann hörst du auf?",
+  "setupNote": "Einmal einstellen, und der Countdown läuft. Alles bleibt in diesem Browser.",
+  "todayFull": "Heute zu {{percent}} % gefüllt",
+  "doneHours": "Du hast heute {{hours}} gearbeitet.",
+  "doneHoursEarned": "Du hast heute {{hours}} gearbeitet und {{amount}} verdient.",
+  "reminderAndPay": "Erinnerung und Gehalt",
+  "languageRow": "Sprache",
+  "optional": "Optional",
+  "storedLocally": "Schicht und Gehalt bleiben in diesem Browser."
+}

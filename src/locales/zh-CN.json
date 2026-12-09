@@ -1,0 +1,11 @@
+{
+  "setupTitle": "几点上班、几点下班？",
+  "setupNote": "设好就开始倒数。数据只存在这个浏览器里。",
+  "todayFull": "今天这一格 {{percent}}%",
+  "doneHours": "今天上了 {{hours}}。",
+  "doneHoursEarned": "今天上了 {{hours}}，已入袋 {{amount}}。",
+  "reminderAndPay": "提醒与薪资",
+  "languageRow": "语言",
+  "optional": "选填",
+  "storedLocally": "班次和薪资只存在这个浏览器里。"
+}

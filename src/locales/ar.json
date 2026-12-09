@@ -1,0 +1,11 @@
+{
+  "setupTitle": "متى تبدأ عملك ومتى تنهيه؟",
+  "setupNote": "اضبطه مرة واحدة ويبدأ العد التنازلي. تبقى كل البيانات في هذا المتصفح.",
+  "todayFull": "امتلأ اليوم بنسبة {{percent}}٪",
+  "doneHours": "عملت اليوم {{hours}}.",
+  "doneHoursEarned": "عملت اليوم {{hours}} وكسبت {{amount}}.",
+  "reminderAndPay": "التذكير والراتب",
+  "languageRow": "اللغة",
+  "optional": "اختياري",
+  "storedLocally": "تبقى ورديتك وراتبك في هذا المتصفح."
+}
