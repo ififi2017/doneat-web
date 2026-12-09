@@ -8,5 +8,6 @@
   "languageRow": "Langue",
   "optional": "Facultatif",
   "storedLocally": "Vos horaires et votre salaire restent dans ce navigateur.",
-  "removeOvertime": "Retirer les heures sup."
+  "removeOvertime": "Retirer les heures sup.",
+  "shareGroupFrom": "Quelqu'un a partagé l'heure de sortie de chacun"
 }

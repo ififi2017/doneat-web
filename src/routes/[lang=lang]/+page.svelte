@@ -8,8 +8,8 @@
   import Water from "$lib/components/Water.svelte";
   import { nowView, reminderDue, startShift } from "$lib/countdown-view";
   import { durationClock } from "$lib/format";
-  import OvertimeSheet from "$lib/components/OvertimeSheet.svelte";
-  import { confirmOvertime, openOvertimeDraft, removeOvertime, type OvertimeDraft } from "$lib/overtime";
+  import type { OvertimeDraft } from "$lib/overtime";
+  import { withoutOvertime } from "@/lib/overtime-sheet-plan";
   import { isWithinWebReminderLead } from "@/lib/web-reminder";
   import {
     WEB_OVERTIME_STORAGE_KEY,
@@ -33,6 +33,9 @@
   let sessionMultiplier = $state<number | null>(null);
   let overtimeOpen = $state(false);
   let overtimeDraft = $state<OvertimeDraft | null>(null);
+  // The overtime drawer and its rules load on first use, like the share drawer.
+  let OvertimeSheet = $state<typeof import("$lib/components/OvertimeSheet.svelte").default | null>(null);
+  let overtimeRules: typeof import("$lib/overtime") | null = null;
   const overtimeStorage = () => localStorage;
   // The share drawer (and its QR encoder) loads on first use.
   let ShareSheet = $state<typeof import("$lib/components/ShareSheet.svelte").default | null>(null);
@@ -98,16 +101,22 @@
 
   const view = $derived(shift ? nowView(settings.value, shift, nowMs, sessionMultiplier) : null);
 
-  function openOvertime() {
+  async function openOvertime() {
     if (!shift || !view) return;
-    overtimeDraft = openOvertimeDraft(shift, Date.now(), view.overtimeMultiplier);
+    [overtimeRules, OvertimeSheet] = await Promise.all([
+      overtimeRules ?? import("$lib/overtime"),
+      OvertimeSheet ?? import("$lib/components/OvertimeSheet.svelte").then((m) => m.default),
+    ]);
+    if (!shift || !view) return;
+    overtimeDraft = overtimeRules.openOvertimeDraft(shift, Date.now(), view.overtimeMultiplier);
     overtimeOpen = true;
   }
 
+
   function saveOvertime() {
-    if (!shift || !overtimeDraft) return;
+    if (!shift || !overtimeDraft || !overtimeRules) return;
     const now = Date.now();
-    const result = confirmOvertime(shift, overtimeDraft, now);
+    const result = overtimeRules.confirmOvertime(shift, overtimeDraft, now);
     if (!result) return;
     shift = result.shift;
     sessionMultiplier = result.multiplier;
@@ -123,7 +132,7 @@
 
   function dropOvertime() {
     if (!shift) return;
-    shift = removeOvertime(shift);
+    shift = withoutOvertime(shift);
     sessionMultiplier = null;
     reminderFired = isWithinWebReminderLead(getShiftEndAtMs(shift), Date.now());
     clearWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY);
@@ -228,7 +237,7 @@
       fill={view.fill}
     />
   {/if}
-  {#if shift && overtimeDraft}
+  {#if shift && overtimeDraft && OvertimeSheet}
     <OvertimeSheet
       bind:open={overtimeOpen}
       bind:draft={overtimeDraft}
