@@ -13,5 +13,8 @@
     "run_worker_first": ["/", "/share", "/share/"]
   },
   "observability": { "enabled": false },
-  "routes": [{ "pattern": "web.doneat.app", "custom_domain": true }]
+  "routes": [{ "pattern": "web.doneat.app", "custom_domain": true }],
+  // Pull requests deploy a Preview ("wrangler preview" in Workers Builds).
+  // Empty: previews reuse the settings above, without the custom domain.
+  "previews": {}
 }
