@@ -7,5 +7,6 @@
   "reminderAndPay": "Pengingat dan gaji",
   "languageRow": "Bahasa",
   "optional": "Opsional",
-  "storedLocally": "Jadwal dan gajimu tetap di browser ini."
+  "storedLocally": "Jadwal dan gajimu tetap di browser ini.",
+  "removeOvertime": "Hapus lembur"
 }

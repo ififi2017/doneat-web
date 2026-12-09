@@ -7,5 +7,6 @@
   "reminderAndPay": "알림과 급여",
   "languageRow": "언어",
   "optional": "선택",
-  "storedLocally": "근무 시간과 급여는 이 브라우저에만 저장돼요."
+  "storedLocally": "근무 시간과 급여는 이 브라우저에만 저장돼요.",
+  "removeOvertime": "초과 근무 취소"
 }

@@ -7,5 +7,6 @@
   "reminderAndPay": "Erinnerung und Gehalt",
   "languageRow": "Sprache",
   "optional": "Optional",
-  "storedLocally": "Schicht und Gehalt bleiben in diesem Browser."
+  "storedLocally": "Schicht und Gehalt bleiben in diesem Browser.",
+  "removeOvertime": "Überstunden entfernen"
 }

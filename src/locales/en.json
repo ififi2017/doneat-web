@@ -7,5 +7,6 @@
   "reminderAndPay": "Reminder and Pay",
   "languageRow": "Language",
   "optional": "Optional",
-  "storedLocally": "Your shift and pay stay in this browser."
+  "storedLocally": "Your shift and pay stay in this browser.",
+  "removeOvertime": "Remove Overtime"
 }

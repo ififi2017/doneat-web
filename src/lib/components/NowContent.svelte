@@ -12,8 +12,9 @@
   import Digits from "./Digits.svelte";
 
   /**
-   * The Now screen's text. The page draws it twice — in ink above the water
-   * and in plum below it — so `copy` marks the hidden duplicate.
+   * The Now screen's text. The page draws it once per layer — ink on the
+   * empty part, plum on the water, cream on overtime — each clipped to its
+   * layer; only the surface copy is read and clicked.
    */
   let {
     state,
@@ -22,6 +23,7 @@
     nowMs,
     hideEarnings,
     onToggleEarnings,
+    onOvertime,
     copy = false,
   }: {
     state: NowState;
@@ -30,10 +32,41 @@
     nowMs: number;
     hideEarnings: boolean;
     onToggleEarnings: () => void;
+    onOvertime: () => void;
     copy?: boolean;
   } = $props();
 
   const view = $derived(state.kind === "before" ? null : state.view);
+
+  const numberFormat = (options: Intl.NumberFormatOptions) => {
+    try {
+      return new Intl.NumberFormat(lang, options);
+    } catch {
+      return new Intl.NumberFormat(undefined, options);
+    }
+  };
+
+  /** Classic's overtime note: how this overtime is paid. */
+  const overtimeNote = $derived.by(() => {
+    if (!view?.overtime) return null;
+    const { unpaidHourlyRate: rate, unpaidRateDecreasePercent: pct } = view.overtime;
+    const values =
+      rate !== null && pct !== null
+        ? {
+            rate: numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate),
+            percent: numberFormat({ maximumFractionDigits: 1 }).format(pct),
+          }
+        : null;
+    if (view.overtimeMultiplier === 0) {
+      return values && view.earned !== null
+        ? format(strings.overtimeUnpaidNote, { amount: view.earned.toFixed(2), ...values })
+        : strings.overtimeUnpaidShort;
+    }
+    if (view.overtimeMultiplier === 1) return values ? format(strings.webOvertimeUnpaidRate, values) : null;
+    return format(strings.overtimeMultiplierNote, {
+      multiplier: numberFormat({ maximumFractionDigits: 1 }).format(view.overtimeMultiplier),
+    });
+  });
 </script>
 
 <header class="top">
@@ -65,9 +98,12 @@
     <h1 class="label">{strings.shareImageHeadline}</h1>
     <p class="big" role="timer" aria-live="off"><Digits text={clock(view.hoursText, view.minutes, view.seconds)} still={copy} /></p>
     <p class="sub">
-      {format(strings.shareCardOffAt, { time: timeOfDay(lang, view.endAtMs) })} · {format(strings.todayFull, {
-        percent: percent(lang, view.progressText),
-      })}
+      {format(strings.shareCardOffAt, { time: timeOfDay(lang, view.endAtMs) })} ·
+      {#if view.overtime && view.overtime.elapsedMs > 0}
+        {format(strings.webOvertimeElapsed, { time: durationClock(view.overtime.elapsedMs) })}
+      {:else}
+        {format(strings.todayFull, { percent: percent(lang, view.progressText) })}
+      {/if}
     </p>
   </section>
 {/if}
@@ -102,6 +138,12 @@
       <div class="row"><dt>{strings.summaryThisYear}</dt><dd>{periodRow(lang, view.year, hideEarnings)}</dd></div>
     </dl>
     <p class="note">{strings.summaryEstimateNote}</p>
+    {#if overtimeNote}<p class="note">{overtimeNote}</p>{/if}
+    <div class="actions">
+      <button type="button" class="action" tabindex={copy ? -1 : undefined} onclick={onOvertime}>
+        {view.overtime ? strings.adjustOvertime : strings.overtime}
+      </button>
+    </div>
   </section>
 {/if}
 
@@ -246,6 +288,31 @@
   .note {
     margin: var(--space-2) 0 0;
     font-size: 0.8125rem;
+    line-height: 1.5;
     color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .action {
+    min-height: 48px;
+    padding: 0 1.625rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--action-bg, var(--ink));
+    color: var(--action-fg, var(--ground));
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
   }
 </style>

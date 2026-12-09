@@ -7,5 +7,6 @@
   "reminderAndPay": "Recordatorio y salario",
   "languageRow": "Idioma",
   "optional": "Opcional",
-  "storedLocally": "Tu horario y tu salario se quedan en este navegador."
+  "storedLocally": "Tu horario y tu salario se quedan en este navegador.",
+  "removeOvertime": "Quitar horas extra"
 }

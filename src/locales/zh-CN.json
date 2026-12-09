@@ -7,5 +7,6 @@
   "reminderAndPay": "提醒与薪资",
   "languageRow": "语言",
   "optional": "选填",
-  "storedLocally": "班次和薪资只存在这个浏览器里。"
+  "storedLocally": "班次和薪资只存在这个浏览器里。",
+  "removeOvertime": "取消加班"
 }

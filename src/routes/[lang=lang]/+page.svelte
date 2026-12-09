@@ -1,12 +1,21 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { startSecondTick } from "@/lib/second-tick";
-  import { getShiftStartAtMs } from "@/lib/countdown";
+  import { getShiftEndAtMs, getShiftStartAtMs } from "@/lib/countdown";
   import type { ShiftTimeline } from "@/lib/countdown";
   import NowContent, { type NowState } from "$lib/components/NowContent.svelte";
   import SettingsForm from "$lib/components/SettingsForm.svelte";
   import Water from "$lib/components/Water.svelte";
   import { nowView, reminderDue, startShift } from "$lib/countdown-view";
+  import OvertimeSheet from "$lib/components/OvertimeSheet.svelte";
+  import { confirmOvertime, openOvertimeDraft, removeOvertime, type OvertimeDraft } from "$lib/overtime";
+  import { isWithinWebReminderLead } from "@/lib/web-reminder";
+  import {
+    WEB_OVERTIME_STORAGE_KEY,
+    clearWebOvertimeSession,
+    readWebOvertimeSession,
+    writeWebOvertimeSession,
+  } from "@/lib/web-overtime-session";
   import { requestNotificationPermission, showNotification } from "$lib/notify";
   import { settings } from "$lib/settings.svelte";
   import { trackTabVisibility } from "$lib/tab-visibility";
@@ -19,12 +28,23 @@
   let startAtMs = $state<number | null>(null);
   let sameTime = $state(false);
   let reminderFired = false;
+  /** This overtime's own pay multiple; null uses the default. */
+  let sessionMultiplier = $state<number | null>(null);
+  let overtimeOpen = $state(false);
+  let overtimeDraft = $state<OvertimeDraft | null>(null);
+  const overtimeStorage = () => localStorage;
 
   onMount(() => {
     settings.load();
     const stopVisibility = trackTabVisibility();
     const stopTick = startSecondTick(() => (nowMs = Date.now()));
+    // Overtime added in another tab shows here too.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === WEB_OVERTIME_STORAGE_KEY && settings.value.setupComplete) restart(Date.now());
+    };
+    window.addEventListener("storage", onStorage);
     return () => {
+      window.removeEventListener("storage", onStorage);
       stopTick();
       stopVisibility();
     };
@@ -42,10 +62,17 @@
     const result = startShift(settings.value, at);
     sameTime = result.kind === "sameTime";
     if (result.kind === "running") {
-      if (!shift || getShiftStartAtMs(shift) !== getShiftStartAtMs(result.shift)) {
-        reminderFired = result.reminderAlreadyDue;
+      // Classic restores today's overtime for the same hours until it expires.
+      const session = readWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY, at, {
+        start: settings.value.startTime,
+        end: settings.value.endTime,
+      });
+      const next = session?.shift ?? result.shift;
+      if (!shift || getShiftStartAtMs(shift) !== getShiftStartAtMs(next) || shift.overtimeEndAtMs !== next.overtimeEndAtMs) {
+        reminderFired = isWithinWebReminderLead(getShiftEndAtMs(next), at);
       }
-      shift = result.shift;
+      shift = next;
+      sessionMultiplier = session ? (session.payMultiplier ?? null) : null;
       startAtMs = null;
     } else {
       shift = null;
@@ -61,7 +88,39 @@
     if (hours !== null) restart(Date.now());
   });
 
-  const view = $derived(shift ? nowView(settings.value, shift, nowMs) : null);
+  const view = $derived(shift ? nowView(settings.value, shift, nowMs, sessionMultiplier) : null);
+
+  function openOvertime() {
+    if (!shift || !view) return;
+    overtimeDraft = openOvertimeDraft(shift, Date.now(), view.overtimeMultiplier);
+    overtimeOpen = true;
+  }
+
+  function saveOvertime() {
+    if (!shift || !overtimeDraft) return;
+    const now = Date.now();
+    const result = confirmOvertime(shift, overtimeDraft, now);
+    if (!result) return;
+    shift = result.shift;
+    sessionMultiplier = result.multiplier;
+    reminderFired = isWithinWebReminderLead(getShiftEndAtMs(result.shift), now);
+    writeWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY, {
+      startTime: settings.value.startTime,
+      endTime: settings.value.endTime,
+      shift: result.shift,
+      payMultiplier: result.multiplier,
+    });
+    overtimeOpen = false;
+  }
+
+  function dropOvertime() {
+    if (!shift) return;
+    shift = removeOvertime(shift);
+    sessionMultiplier = null;
+    reminderFired = isWithinWebReminderLead(getShiftEndAtMs(shift), Date.now());
+    clearWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY);
+    overtimeOpen = false;
+  }
 
   // Each second: a waiting shift begins on time, a finished one rolls over to
   // the next day's once that is the current shift, and the reminder fires.
@@ -85,7 +144,20 @@
         ? { kind: "before", startAtMs, untilMs: startAtMs - nowMs }
         : null,
   );
-  const level = $derived(nowState?.kind === "before" ? 0 : view ? view.progress / 100 : 0);
+  const fill = $derived(view ? view.fill : 0);
+  const overflow = $derived(view ? view.overflow : 0);
+  /**
+   * The surface copy is masked, not clipped: a mask leaves hit-testing alone,
+   * so its controls stay clickable where the water's copy is drawn over them.
+   */
+  const bandMask = (top: number, bottom: number) =>
+    `linear-gradient(to bottom, transparent ${top * 100}%, #000 ${top * 100}%, #000 ${bottom * 100}%, transparent ${bottom * 100}%)`;
+  /** Each layer's band, top and bottom, as fractions of the screen; overtime wins. */
+  const regions = $derived([
+    { name: "surface", top: overflow, bottom: Math.max(overflow, 1 - fill) },
+    { name: "fill", top: Math.max(overflow, 1 - fill), bottom: 1 },
+    { name: "overflow", top: 0, bottom: overflow },
+  ]);
 
   async function begin() {
     settings.set("setupComplete", true);
@@ -114,14 +186,15 @@
     {/if}
   </main>
 {:else if nowState}
-  <Water {level} />
-  {#each [false, true] as copy (copy)}
+  <Water level={fill} {overflow} />
+  {#each regions as region (region.name)}
+    {@const copy = region.name !== "surface"}
     <main
-      class="now"
-      class:on-water={copy}
+      class="now {region.name}"
       aria-hidden={copy ? "true" : undefined}
       inert={copy}
-      style:clip-path={copy ? `inset(${(1 - level) * 100}% 0 0 0)` : `inset(0 0 ${level * 100}% 0)`}
+      style:clip-path={copy ? `inset(${region.top * 100}% 0 ${(1 - region.bottom) * 100}% 0)` : undefined}
+      style:mask-image={copy ? undefined : bandMask(region.top, region.bottom)}
     >
       <NowContent
         state={nowState}
@@ -131,9 +204,21 @@
         {copy}
         hideEarnings={settings.value.hideEarnings}
         onToggleEarnings={() => settings.set("hideEarnings", !settings.value.hideEarnings)}
+        onOvertime={openOvertime}
       />
     </main>
   {/each}
+  {#if shift && overtimeDraft}
+    <OvertimeSheet
+      bind:open={overtimeOpen}
+      bind:draft={overtimeDraft}
+      {shift}
+      {strings}
+      lang={data.lang}
+      onConfirm={saveOvertime}
+      onRemove={dropOvertime}
+    />
+  {/if}
 {/if}
 
 <style>
@@ -206,11 +291,27 @@
     transition: clip-path 900ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .now.on-water {
+  /* Copies under the water and under overtime: seen, never clicked. */
+  .now.fill,
+  .now.overflow {
     z-index: 2;
+    pointer-events: none;
+  }
+
+  .now.fill {
     color: var(--ink-on-water);
     --muted: var(--muted-on-water);
     --divider: var(--divider-on-water);
+    --action-bg: var(--plum);
+    --action-fg: var(--cream);
+  }
+
+  .now.overflow {
+    color: var(--ink-on-overflow);
+    --muted: var(--muted-on-overflow);
+    --divider: var(--divider-on-overflow);
+    --action-bg: var(--cream);
+    --action-fg: var(--plum);
   }
 
   @media (prefers-reduced-motion: reduce) {
