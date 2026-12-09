@@ -7,5 +7,6 @@
   "reminderAndPay": "Rappel et salaire",
   "languageRow": "Langue",
   "optional": "Facultatif",
-  "storedLocally": "Vos horaires et votre salaire restent dans ce navigateur."
+  "storedLocally": "Vos horaires et votre salaire restent dans ce navigateur.",
+  "removeOvertime": "Retirer les heures sup."
 }

@@ -7,5 +7,6 @@
   "reminderAndPay": "रिमाइंडर और वेतन",
   "languageRow": "भाषा",
   "optional": "वैकल्पिक",
-  "storedLocally": "आपकी शिफ़्ट और वेतन इसी ब्राउज़र में रहते हैं।"
+  "storedLocally": "आपकी शिफ़्ट और वेतन इसी ब्राउज़र में रहते हैं।",
+  "removeOvertime": "ओवरटाइम हटाएँ"
 }

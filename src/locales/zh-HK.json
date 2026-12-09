@@ -7,5 +7,6 @@
   "reminderAndPay": "提醒同薪金",
   "languageRow": "語言",
   "optional": "選填",
-  "storedLocally": "班次同薪金只存喺呢個瀏覽器入面。"
+  "storedLocally": "班次同薪金只存喺呢個瀏覽器入面。",
+  "removeOvertime": "取消加班"
 }

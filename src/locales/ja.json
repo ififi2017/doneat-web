@@ -7,5 +7,6 @@
   "reminderAndPay": "リマインダーと給与",
   "languageRow": "言語",
   "optional": "任意",
-  "storedLocally": "シフトと給与はこのブラウザにだけ保存されます。"
+  "storedLocally": "シフトと給与はこのブラウザにだけ保存されます。",
+  "removeOvertime": "残業を取り消す"
 }

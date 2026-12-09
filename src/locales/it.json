@@ -7,5 +7,6 @@
   "reminderAndPay": "Promemoria e stipendio",
   "languageRow": "Lingua",
   "optional": "Facoltativo",
-  "storedLocally": "Orari e stipendio restano in questo browser."
+  "storedLocally": "Orari e stipendio restano in questo browser.",
+  "removeOvertime": "Rimuovi straordinario"
 }

@@ -2,8 +2,9 @@
  * Fill palette, matching the values iOS 4.0 ships (Android uses the same).
  * Light: cream ground, orange water, plum text.
  * Dark: night ground, a step-down orange water, cream text — not a swap of
- * cream and plum. Text on orange is always plum. The overtime layer above a
- * full shift is dusk purple in dark mode.
+ * cream and plum. Text on orange is always plum. Overtime pours in from the
+ * top over a full shift: plum by day, dusk at night, with cream text on it
+ * (iOS 4.0 `overflowRole`).
  */
 :root {
   --cream: #fff1d8;
@@ -17,7 +18,10 @@
   --water: var(--orange);
   --ink: var(--plum);
   --ink-on-water: var(--plum);
-  --overtime: var(--orange);
+  --overflow: var(--plum);
+  --ink-on-overflow: var(--cream);
+  --muted-on-overflow: color-mix(in srgb, var(--cream) 72%, transparent);
+  --divider-on-overflow: color-mix(in srgb, var(--cream) 30%, transparent);
   --divider: color-mix(in srgb, var(--plum) 18%, transparent);
   --muted: color-mix(in srgb, var(--plum) 68%, transparent);
   /* Text and lines drawn on the water are always plum. */
@@ -46,7 +50,7 @@
     --ground: var(--night);
     --water: var(--orange-dark);
     --ink: var(--cream);
-    --overtime: var(--dusk);
+    --overflow: var(--dusk);
     --divider: color-mix(in srgb, var(--cream) 16%, transparent);
     --muted: color-mix(in srgb, var(--cream) 68%, transparent);
     color-scheme: dark;
@@ -57,7 +61,7 @@
   --ground: var(--night);
   --water: var(--orange-dark);
   --ink: var(--cream);
-  --overtime: var(--dusk);
+  --overflow: var(--dusk);
   --divider: color-mix(in srgb, var(--cream) 16%, transparent);
   --muted: color-mix(in srgb, var(--cream) 68%, transparent);
   color-scheme: dark;

@@ -7,5 +7,6 @@
   "reminderAndPay": "Lembrete e salário",
   "languageRow": "Idioma",
   "optional": "Opcional",
-  "storedLocally": "Seu turno e salário ficam neste navegador."
+  "storedLocally": "Seu turno e salário ficam neste navegador.",
+  "removeOvertime": "Remover hora extra"
 }
