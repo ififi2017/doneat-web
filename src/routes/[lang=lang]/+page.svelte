@@ -7,6 +7,7 @@
   import SettingsForm from "$lib/components/SettingsForm.svelte";
   import Water from "$lib/components/Water.svelte";
   import { nowView, reminderDue, startShift } from "$lib/countdown-view";
+  import { durationClock } from "$lib/format";
   import OvertimeSheet from "$lib/components/OvertimeSheet.svelte";
   import { confirmOvertime, openOvertimeDraft, removeOvertime, type OvertimeDraft } from "$lib/overtime";
   import { isWithinWebReminderLead } from "@/lib/web-reminder";
@@ -33,6 +34,13 @@
   let overtimeOpen = $state(false);
   let overtimeDraft = $state<OvertimeDraft | null>(null);
   const overtimeStorage = () => localStorage;
+  // The share drawer (and its QR encoder) loads on first use.
+  let ShareSheet = $state<typeof import("$lib/components/ShareSheet.svelte").default | null>(null);
+  let shareOpen = $state(false);
+  async function openShare() {
+    ShareSheet ??= (await import("$lib/components/ShareSheet.svelte")).default;
+    shareOpen = true;
+  }
 
   onMount(() => {
     settings.load();
@@ -205,9 +213,21 @@
         hideEarnings={settings.value.hideEarnings}
         onToggleEarnings={() => settings.set("hideEarnings", !settings.value.hideEarnings)}
         onOvertime={openOvertime}
+        onShare={openShare}
       />
     </main>
   {/each}
+  {#if ShareSheet && view}
+    <ShareSheet
+      bind:open={shareOpen}
+      {strings}
+      rtl={document.documentElement.dir === "rtl"}
+      shift={{ start: settings.value.startTime, end: settings.value.endTime }}
+      done={view.done}
+      countdown={durationClock(view.remainingMs)}
+      fill={view.fill}
+    />
+  {/if}
   {#if shift && overtimeDraft}
     <OvertimeSheet
       bind:open={overtimeOpen}

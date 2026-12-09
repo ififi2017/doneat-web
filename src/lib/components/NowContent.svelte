@@ -24,6 +24,7 @@
     hideEarnings,
     onToggleEarnings,
     onOvertime,
+    onShare,
     copy = false,
   }: {
     state: NowState;
@@ -33,6 +34,7 @@
     hideEarnings: boolean;
     onToggleEarnings: () => void;
     onOvertime: () => void;
+    onShare: () => void;
     copy?: boolean;
   } = $props();
 
@@ -142,6 +144,9 @@
     <div class="actions">
       <button type="button" class="action" tabindex={copy ? -1 : undefined} onclick={onOvertime}>
         {view.overtime ? strings.adjustOvertime : strings.overtime}
+      </button>
+      <button type="button" class="action" tabindex={copy ? -1 : undefined} onclick={onShare}>
+        {strings.shareButton}
       </button>
     </div>
   </section>
@@ -309,6 +314,12 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .action + .action {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1.5px currentColor;
   }
 
   .action:focus-visible {
