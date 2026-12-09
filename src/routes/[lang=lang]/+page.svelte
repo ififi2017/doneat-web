@@ -98,10 +98,9 @@
   <meta name="description" content={data.strings.landingTagline} />
 </svelte:head>
 
-{#if !settings.loaded}
-  <main class="setup"><p class="brand">DoneAt</p></main>
-{:else if !settings.value.setupComplete || sameTime}
-  <main class="setup">
+{#if !settings.loaded || !settings.value.setupComplete || sameTime}
+  <!-- Prerendered with the defaults, so a first visit paints the form at once. -->
+  <main class="setup" class:prerendered={!settings.loaded}>
     <p class="brand">DoneAt</p>
     <h1>{strings.setupTitle}</h1>
     <p class="lead">{strings.setupNote}</p>
@@ -147,6 +146,11 @@
   .brand {
     margin: 0;
     font-weight: 700;
+  }
+
+  /* theme.js marks returning visitors before paint: their saved shift shows instead. */
+  :global(html[data-returning]) .setup.prerendered {
+    visibility: hidden;
   }
 
   h1 {

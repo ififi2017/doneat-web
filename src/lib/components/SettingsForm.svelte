@@ -86,13 +86,13 @@
     </label>
     <div class="row block">
       <Weekdays label={strings.workdaysLabel} {lang} bind:days={() => s.workdays, (d) => settings.set("workdays", d)} />
-      {#if isRestDayToday(s, nowMs)}<p class="hint">{strings.restDay}</p>{/if}
+      {#if settings.loaded && isRestDayToday(s, nowMs)}<p class="hint">{strings.restDay}</p>{/if}
     </div>
     {#if mode === "setup"}
       <div class="row"><Toggle label={strings.reminder} bind:checked={() => s.reminder, setReminder} /></div>
       <a class="row link" href="./settings/">
         <span>{strings.salarySettings}</span>
-        <span class="value">{s.showSalary ? "✓" : strings.optional} ›</span>
+        <span class="value">{settings.loaded && s.showSalary ? "✓" : strings.optional} ›</span>
       </a>
     {/if}
   </div>
