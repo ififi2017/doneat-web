@@ -1,5 +1,6 @@
 import { decodeShift, parseShareParams } from "../vendor/off-work-countdown/lib/share";
 import { isLocale, pickLocale } from "../src/lib/locale";
+import { AASA_PATH, aasaResponse } from "./aasa";
 import { sharePreviewPng } from "./og";
 import { withShareMeta } from "./share-meta";
 
@@ -9,17 +10,20 @@ interface Env {
 
 /**
  * The only code that runs on the server. It is stateless: it keeps no logs
- * and stores nothing. It does three things, and hands everything else to
+ * and stores nothing. It does four things, and hands everything else to
  * the static files:
  *
  * - "/" and "/share" redirect to the visitor's language, keeping the query;
  *   a share link that lands on "/" goes to the share page.
  * - "/{lang}/share/" with a valid `s` gets that shift's link preview.
  * - "/og/share.png?s=…" draws the preview image. It reads only `s`.
+ * - "/.well-known/apple-app-site-association" lets the iPhone app open
+ *   share links (see aasa.ts).
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === AASA_PATH) return aasaResponse();
     const share = url.pathname === "/share" || url.pathname === "/share/";
     if (url.pathname === "/" || share) {
       const lang = pickLocale(request.headers.get("Accept-Language"));

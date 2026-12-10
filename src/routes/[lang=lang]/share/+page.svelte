@@ -17,6 +17,7 @@
     subLine,
     type Device,
   } from "$lib/share/landing";
+  import { APPLE_ITUNES_APP } from "$lib/site-links";
 
   /**
    * The one landing page every share link opens (plan: `/share`, reading
@@ -102,6 +103,8 @@
 <svelte:head>
   <title>DoneAt</title>
   <meta name="robots" content="noindex" />
+  <!-- Safari's banner for the iPhone app and its App Clip card, on share links only. -->
+  <meta name="apple-itunes-app" content={APPLE_ITUNES_APP} />
 </svelte:head>
 
 {#snippet tileBox(label: string, tile: CompareTile, size: "big" | "small")}

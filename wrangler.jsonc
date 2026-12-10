@@ -9,8 +9,9 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // Code runs only for the language redirects, the share page's link
-    // preview and its image; everything else is a file.
-    "run_worker_first": ["/", "/share", "/share/", "/*/share", "/*/share/", "/og/*"]
+    // preview and its image, and Apple's association file; everything else
+    // is a file.
+    "run_worker_first": ["/", "/share", "/share/", "/*/share", "/*/share/", "/og/*", "/.well-known/apple-app-site-association"]
   },
   "observability": { "enabled": false },
   "routes": [{ "pattern": "web.doneat.app", "custom_domain": true }],
