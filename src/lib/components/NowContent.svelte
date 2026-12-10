@@ -122,8 +122,9 @@
 {#if state.kind === "before"}
   <section class="hero" data-reveal>
     <p class="caption">{format(strings.shareTileBefore, { time: timeOfDay(lang, state.startAtMs) })}</p>
+    <!-- +999: whole seconds rounded up, like the running countdown. -->
     <p class="big" data-countdown style:--chars={durationClock(state.untilMs).length}>
-      <Digits text={durationClock(state.untilMs)} still={copy} />
+      <Digits text={durationClock(state.untilMs + 999)} still={copy} />
     </p>
   </section>
 {:else if view && state.kind === "done"}
