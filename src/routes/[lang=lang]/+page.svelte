@@ -849,4 +849,12 @@
     --mark-ring: var(--ink-on-overflow);
     --mark-dot: var(--water);
   }
+
+  /* Reduced motion: the water's edge lands at once, as in Water.svelte. */
+  @media (prefers-reduced-motion: reduce) {
+    .now.fill,
+    .now.overflow {
+      transition-property: none !important;
+    }
+  }
 </style>

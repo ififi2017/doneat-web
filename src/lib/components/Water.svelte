@@ -191,6 +191,11 @@
       display: none;
     }
 
+    /* The level lands at once: the global 0.16 s is for fades, not rises. */
+    .layer {
+      transition-property: none !important;
+    }
+
     .ball {
       animation: none;
     }
