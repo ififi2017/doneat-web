@@ -18,5 +18,6 @@
   "webBridgeHoursOnly": "Seuls les horaires ont été repris. Vos autres réglages ici ne changent pas.",
   "webBridgeStart": "Commencer avec cet horaire",
   "webBridgeEdit": "Ajuster d'abord",
-  "webAppLineLink": "App Store"
+  "webAppLineLink": "App Store",
+  "webShareToday": "Partager ma journée"
 }
