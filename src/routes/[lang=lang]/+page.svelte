@@ -493,6 +493,10 @@
   let setupFoot = $state<HTMLElement>();
   let setupBrand = $state<HTMLElement>();
   let footOnWater = $state(false);
+  let setupTitle = $state<HTMLElement>();
+  let setupLead = $state<HTMLElement>();
+  /** Header lines the water has reached (past their middle): they take its ink. */
+  let headWet = $state({ brand: false, title: false, lead: false });
   /** Where the preview's water crosses the mark, from its top (null: above it). */
   let brandCut = $state<number | null>(null);
   $effect(() => {
@@ -503,6 +507,11 @@
       if (setupFoot) footOnWater = setupFoot.getBoundingClientRect().top + 26 > line;
       const mark = setupBrand?.querySelector("svg")?.getBoundingClientRect();
       brandCut = mark && line < mark.bottom ? Math.max(0, line - mark.top) : null;
+      const wet = (el?: HTMLElement) => {
+        const r = el?.getBoundingClientRect();
+        return !!r && line < (r.top + r.bottom) / 2;
+      };
+      headWet = { brand: wet(setupBrand), title: wet(setupTitle), lead: wet(setupLead) };
     };
     check();
     window.addEventListener("scroll", check, { passive: true });
@@ -527,12 +536,12 @@
     <Water moving={setupLevel > 0 && setupLevel < 1} landed />
   </div>
   <main class="setup" class:prerendered={!settings.loaded}>
-    <p class="setup-brand" bind:this={setupBrand}>
+    <p class="setup-brand" class:on-water={headWet.brand} bind:this={setupBrand}>
       <BrandMark cut={brandCut} />
       DoneAt
     </p>
-    <h1>{strings.setupTitle}</h1>
-    <p class="lead">{strings.setupNote}</p>
+    <h1 class:on-water={headWet.title} bind:this={setupTitle}>{strings.setupTitle}</h1>
+    <p class="lead" class:on-water={headWet.lead} bind:this={setupLead}>{strings.setupNote}</p>
     <SettingsForm {strings} lang={data.lang} mode="setup" />
     {#if sameTime && settings.value.setupComplete}<p class="error" role="alert">{strings.sameTimeError}</p>{/if}
     <div class="setup-foot" class:on-water={footOnWater} bind:this={setupFoot}>
@@ -693,9 +702,21 @@
     flex-direction: column;
   }
 
-  /* On the water, the foot takes the water's ink. */
+  /* On the water, the header and foot take the water's ink (plum in both themes). */
+  .setup-brand.on-water,
+  .setup h1.on-water,
+  .setup .lead.on-water {
+    color: var(--ink-on-water);
+    --muted: var(--muted-on-water);
+  }
+
+  .setup .lead.on-water {
+    color: var(--muted-on-water);
+  }
+
   .setup-foot.on-water {
     color: var(--ink-on-water);
+    --studio-accent: var(--ink-on-water);
     --ink: var(--plum);
     --ground: var(--cream);
     --muted: var(--muted-on-water);

@@ -56,6 +56,10 @@
     <a href={aboutUrl(lang)}>{strings.aboutSection}</a>
     <span aria-hidden="true">·</span>
     <a href={privacyUrl(lang)}>{strings.privacyPolicy}</a>
+    <!-- fi_niaR Studio mark, as on Classic, finiar.app and the studio's product sites. -->
+    <a class="studio" href="https://finiar.app" target="_blank" rel="noopener" dir="ltr" aria-label="fi_niaR Studio"
+      ><span class="accent" aria-hidden="true">&gt;</span>fi_niaR Studio<span class="cursor" aria-hidden="true"></span></a
+    >
   </nav>
 </footer>
 
@@ -129,5 +133,53 @@
     outline: 2px solid var(--water);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  .studio {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: auto;
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .studio .accent {
+    margin-right: 0.4em;
+    color: var(--studio-accent);
+  }
+
+  /* The blinking cursor, on Classic's 1.1 s step. */
+  .studio .cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.95em;
+    margin-left: 0.15em;
+    background: var(--studio-accent);
+    opacity: 0.85;
+    animation: studio-blink 1.1s step-end infinite;
+  }
+
+  @keyframes studio-blink {
+    0%,
+    49% {
+      opacity: 0.85;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .studio .cursor {
+      animation: none;
+    }
+  }
+
+  :global(html.hidden-tab) .studio .cursor {
+    animation-play-state: paused;
   }
 </style>
