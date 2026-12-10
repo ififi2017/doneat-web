@@ -110,3 +110,58 @@ test("the page is there while the water pours, with nothing blank in between", a
   const firstShown = frames.findIndex(([, opacity]) => opacity > 0.95);
   expect(frames.slice(firstShown).every(([, opacity]) => opacity > 0.9)).toBe(true);
 });
+
+/** WCAG contrast of two `rgb(…)` colours. */
+function contrast(a: string, b: string) {
+  const luminance = (rgb: string) => {
+    const [r, g, bl] = rgb.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The mark's parts as drawn in one layer, against that layer's background. */
+function markColours(page: Page, layer: "fill" | "overflow") {
+  return page.evaluate((layer) => {
+    const root = document.querySelector(`main.now.${layer}`)!;
+    const style = (selector: string) => getComputedStyle(root.querySelector(`.mark ${selector}`)!);
+    return {
+      background: getComputedStyle(root).backgroundColor,
+      ring: style(".ring").stroke,
+      hands: style(".hands").stroke,
+      dotEdge: style(".dot").stroke,
+    };
+  }, layer);
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the mark keeps 3:1 on a full day and in overtime (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript((theme) => {
+      localStorage.setItem("theme", theme);
+      localStorage.setItem("doneatCelebrated", "seen");
+    }, theme);
+    await page.clock.setFixedTime(new Date("2026-12-09T15:00:05+08:00"));
+    await page.addInitScript((values) => {
+      for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+    }, HOURS);
+    await page.goto("/zh-TW/");
+    await expect(page.locator("main.now.surface h1")).toBeVisible();
+
+    // A full day: the whole mark sits on the water. No part may be orange on orange;
+    // the dot reads by its outline, drawn in the ring's colour.
+    const full = await markColours(page, "fill");
+    for (const part of [full.ring, full.hands, full.dotEdge]) expect(contrast(part, full.background)).toBeGreaterThanOrEqual(3);
+
+    // Overtime: plum (dusk at night) presses down over the mark.
+    await page.getByRole("button", { name: "加班" }).click();
+    await page.getByRole("button", { name: "開始加班" }).click();
+    await expect(page.locator("main.now.surface h1")).toHaveCount(0);
+    const over = await markColours(page, "overflow");
+    for (const part of [over.ring, over.hands, over.dotEdge]) expect(contrast(part, over.background)).toBeGreaterThanOrEqual(3);
+  });
+}

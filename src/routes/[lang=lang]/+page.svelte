@@ -490,12 +490,18 @@
       : null,
   );
   let setupFoot = $state<HTMLElement>();
+  let setupBrand = $state<HTMLElement>();
   let footOnWater = $state(false);
+  /** Where the preview's water crosses the mark, from its top (null: above it). */
+  let brandCut = $state<number | null>(null);
   $effect(() => {
     void setupLine;
     if (!setupFoot) return;
     const check = () => {
-      if (setupFoot) footOnWater = setupFoot.getBoundingClientRect().top + 26 > setupLine * window.innerHeight;
+      const line = setupLine * window.innerHeight;
+      if (setupFoot) footOnWater = setupFoot.getBoundingClientRect().top + 26 > line;
+      const mark = setupBrand?.querySelector("svg")?.getBoundingClientRect();
+      brandCut = mark && line < mark.bottom ? Math.max(0, line - mark.top) : null;
     };
     check();
     window.addEventListener("scroll", check, { passive: true });
@@ -520,8 +526,8 @@
     <Water moving={setupLevel > 0 && setupLevel < 1} landed />
   </div>
   <main class="setup" class:prerendered={!settings.loaded}>
-    <p class="setup-brand">
-      <BrandMark />
+    <p class="setup-brand" bind:this={setupBrand}>
+      <BrandMark cut={brandCut} />
       DoneAt
     </p>
     <h1>{strings.setupTitle}</h1>
@@ -802,6 +808,7 @@
     --action-fg: var(--cream);
     --pill-bg: var(--plum);
     --pill-fg: var(--cream);
+    --mark-ring: var(--ink-on-water);
     --mark-dot: var(--cream);
   }
 
@@ -819,5 +826,8 @@
     --action-fg: var(--plum);
     --pill-bg: var(--cream);
     --pill-fg: var(--plum);
+    /* On overtime: a cream ring and hands, the dot in the water's orange. */
+    --mark-ring: var(--ink-on-overflow);
+    --mark-dot: var(--water);
   }
 </style>
