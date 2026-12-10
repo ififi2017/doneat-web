@@ -5,13 +5,33 @@ import { expect, test, type Page } from "@playwright/test";
 const NOW = new Date("2026-12-09T10:00:00+08:00");
 const HOURS = { startTime: "06:00", endTime: "15:00", showSalary: "true", salaryAmount: "48000", doneatSetupComplete: "true" };
 
+type WithClip = Window & { clipTop: () => number };
+
 async function openNow(page: Page) {
   await page.clock.setFixedTime(NOW);
+  await page.addInitScript(`window.clipTop = ${clipTop}`);
   await page.addInitScript((values) => {
     for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
   }, HOURS);
   await page.goto("/zh-TW/");
   await expect(page.locator("main.now.surface [data-countdown]")).toBeVisible();
+}
+
+/**
+ * The fill copy's clip top in px. The edge is `inset(round(N%, 1px) …)`, or,
+ * mid-transition, `calc((w1 * round(A%, 1px)) + (w2 * round(B%, 1px)))`.
+ * Parsed, not evaluated: the page's CSP rules out eval.
+ */
+function clipTop() {
+  const el = document.querySelector("main.now.fill");
+  if (!el) return null;
+  const value = getComputedStyle(el).clipPath;
+  const h = el.getBoundingClientRect().height;
+  const px = (percent: string) => Math.round((Number(percent) / 100) * h);
+  const mixed = [...value.matchAll(/([\d.]+) \* round\(([\d.]+)%, 1px\)/g)];
+  if (mixed.length) return mixed.reduce((sum, [, weight, percent]) => sum + Number(weight) * px(percent), 0);
+  const single = value.match(/round\(([\d.]+)%, 1px\)/);
+  return single ? px(single[1]) : null;
 }
 
 /** Where the water and its marks sit, against where the level says they should. */
@@ -20,12 +40,12 @@ function waterGeometry(page: Page) {
     const screen = document.querySelector<HTMLElement>(".screen")!;
     const line = parseFloat(screen.style.getPropertyValue("--line")) / 100;
     const swellTop = new DOMMatrix(getComputedStyle(document.querySelector(".layer.under")!).transform).f;
-    const clipTop = parseFloat(getComputedStyle(document.querySelector("main.now.fill")!).clipPath.match(/inset\(([\d.]+)%/)![1]) / 100;
+    const clipTop = (window as unknown as WithClip).clipTop();
     const digits = document.querySelector("main.now.surface .big .digits")!.getBoundingClientRect();
     return {
       expected: line * innerHeight,
       swellTop,
-      clipTop: clipTop * innerHeight,
+      clipTop,
       screenWidth: screen.getBoundingClientRect().width,
       width: innerWidth,
       digitsRight: digits.right,
@@ -82,6 +102,7 @@ test("only the top layer is read, clicked and reached by Tab", async ({ page }) 
 
 test("the page is there while the water pours, with nothing blank in between", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(`window.clipTop = ${clipTop}`);
   await page.addInitScript(() => {
     const frames: [number, number, number][] = [];
     (window as unknown as { frames_: typeof frames }).frames_ = frames;
@@ -89,8 +110,7 @@ test("the page is there while the water pours, with nothing blank in between", a
       const hero = document.querySelector("main.now.surface .hero");
       const fill = document.querySelector("main.now.fill");
       if (hero && fill) {
-        const clip = parseFloat(getComputedStyle(fill).clipPath.match(/inset\(([\d.]+)%/)?.[1] ?? "100");
-        frames.push([performance.now(), Number(getComputedStyle(hero).opacity), clip]);
+        frames.push([performance.now(), Number(getComputedStyle(hero).opacity), (window as unknown as WithClip).clipTop()]);
       }
       if (performance.now() < 3000) requestAnimationFrame(sample);
     };
@@ -102,7 +122,7 @@ test("the page is there while the water pours, with nothing blank in between", a
   const [mounted] = frames[0];
   const landedClip = frames.at(-1)![2];
   const shown = frames.find(([, opacity]) => opacity > 0.95)![0];
-  const landed = frames.find(([, , clip]) => Math.abs(clip - landedClip) < 0.3)![0];
+  const landed = frames.find(([, , clip]) => Math.abs(clip - landedClip) < 2)![0];
   // The countdown is fully there within 0.5 s of the page starting, before the water lands.
   expect(shown - mounted).toBeLessThan(500);
   expect(shown).toBeLessThan(landed);
