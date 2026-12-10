@@ -3,6 +3,7 @@
   import { startSecondTick } from "@/lib/second-tick";
   import { decodeShift, encodeShift, parseShareLanding, parseShareParams, type Shift } from "@/lib/share";
   import { compareShifts, compareTile, formatHm, formatHms, shareEndChoices, type CompareTile } from "@/lib/share-compare";
+  import Footer from "$lib/components/Footer.svelte";
   import { format, type Strings } from "$lib/i18n";
   import {
     GOOGLE_PLAY_URL,
@@ -208,6 +209,7 @@
     <a class="primary" href="../">{s.shareOnlyMine}</a>
     {@render download()}
   {/if}
+  <div class="foot"><Footer strings={s} lang={data.lang} /></div>
 </main>
 
 {#if ShareSheet && comparison}
@@ -429,6 +431,10 @@
 
   .quiet:hover {
     text-decoration: underline;
+  }
+
+  .foot {
+    margin-top: var(--space-5);
   }
 
   .download {

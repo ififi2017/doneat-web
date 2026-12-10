@@ -4,6 +4,7 @@
   import { getShiftEndAtMs, getShiftStartAtMs } from "@/lib/countdown";
   import type { ShiftTimeline } from "@/lib/countdown";
   import NowContent, { type NowState } from "$lib/components/NowContent.svelte";
+  import Footer from "$lib/components/Footer.svelte";
   import SettingsForm from "$lib/components/SettingsForm.svelte";
   import Water from "$lib/components/Water.svelte";
   import { nowView, reminderDue, startShift } from "$lib/countdown-view";
@@ -45,8 +46,39 @@
     shareOpen = true;
   }
 
+  // A shift brought from the classic site opens its drawer; the drawer and
+  // the link's parser load only for such a link.
+  let BridgeSheet = $state<typeof import("$lib/components/BridgeSheet.svelte").default | null>(null);
+  let bridgeShift = $state<{ start: string; end: string } | null>(null);
+  let bridgeOpen = $state(false);
+  async function openBridge() {
+    const [{ classicShift }, sheet] = await Promise.all([
+      import("$lib/bridge"),
+      import("$lib/components/BridgeSheet.svelte"),
+    ]);
+    bridgeShift = classicShift(location.search);
+    if (!bridgeShift) return forgetBridgeLink();
+    BridgeSheet = sheet.default;
+    bridgeOpen = true;
+  }
+  /** Drop the link's query, so a reload or a bookmark doesn't ask again. */
+  function forgetBridgeLink() {
+    history.replaceState(history.state, "", location.pathname);
+  }
+  function useBridgeShift(start: boolean) {
+    if (!bridgeShift) return;
+    settings.set("startTime", bridgeShift.start);
+    settings.set("endTime", bridgeShift.end);
+    settings.set("setupComplete", start && bridgeShift.start !== bridgeShift.end);
+    bridgeOpen = false;
+  }
+  $effect(() => {
+    if (BridgeSheet && !bridgeOpen) untrack(forgetBridgeLink);
+  });
+
   onMount(() => {
     settings.load();
+    if (new URLSearchParams(location.search).get("from") === "classic") openBridge();
     const stopVisibility = trackTabVisibility();
     const stopTick = startSecondTick(() => (nowMs = Date.now()));
     // Overtime added in another tab shows here too.
@@ -201,6 +233,8 @@
     {#if settings.value.startTime === settings.value.endTime && !settings.value.setupComplete}
       <p class="error" role="alert">{strings.sameTimeError}</p>
     {/if}
+    <div class="grow"></div>
+    <Footer {strings} lang={data.lang} promo />
   </main>
 {:else if nowState}
   <Water level={fill} {overflow} />
@@ -250,8 +284,31 @@
   {/if}
 {/if}
 
+{#if BridgeSheet && bridgeShift}
+  <BridgeSheet
+    bind:open={bridgeOpen}
+    shift={bridgeShift}
+    {strings}
+    lang={data.lang}
+    workdays={settings.value.workdays}
+    paySet={settings.value.salaryAmount.trim() !== ""}
+    onStart={() => useBridgeShift(true)}
+    onEdit={() => useBridgeShift(false)}
+  />
+{/if}
+
 <style>
+  /* Keeps the footer at the bottom of a short page, a gap above it on a long one. */
+  .grow {
+    flex: 1;
+    min-height: var(--space-5);
+  }
+
   .setup {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    box-sizing: border-box;
     max-width: 30rem;
     margin: 0 auto;
     padding: max(env(safe-area-inset-top), var(--space-5)) var(--space-5) var(--space-5);

@@ -9,5 +9,14 @@
   "optional": "Facultatif",
   "storedLocally": "Vos horaires et votre salaire restent dans ce navigateur.",
   "removeOvertime": "Retirer les heures sup.",
-  "shareGroupFrom": "Quelqu'un a partagé l'heure de sortie de chacun"
+  "shareGroupFrom": "Quelqu'un a partagé l'heure de sortie de chacun",
+  "webAppLine": "Sur iPhone, le compte à rebours s'affiche aussi sur l'écran verrouillé, dans la Dynamic Island et sur l'Apple Watch.",
+  "webClassic": "Classique",
+  "webBridgeTitle": "Votre horaire venu de Classique",
+  "webBridgeNotSet": "Pas encore défini",
+  "webBridgePayNote": "Votre salaire reste dans le navigateur où vous utilisez Classique. Pour voir vos gains du jour, ajoutez-le dans les Réglages.",
+  "webBridgeHoursOnly": "Seuls les horaires ont été repris. Vos autres réglages ici ne changent pas.",
+  "webBridgeStart": "Commencer avec cet horaire",
+  "webBridgeEdit": "Ajuster d'abord",
+  "webAppLineLink": "App Store"
 }

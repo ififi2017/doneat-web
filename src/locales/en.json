@@ -9,5 +9,14 @@
   "optional": "Optional",
   "storedLocally": "Your shift and pay stay in this browser.",
   "removeOvertime": "Remove Overtime",
-  "shareGroupFrom": "Someone shared when everyone's off"
+  "shareGroupFrom": "Someone shared when everyone's off",
+  "webAppLine": "On iPhone, your countdown also shows on the Lock Screen, in the Dynamic Island and on Apple Watch.",
+  "webClassic": "Classic",
+  "webBridgeTitle": "Your shift from Classic",
+  "webBridgeNotSet": "Not set yet",
+  "webBridgePayNote": "Your pay stays in the browser you used for Classic. To see today's earnings, add it in Settings.",
+  "webBridgeHoursOnly": "Only the hours came over. Your other settings here stay as they are.",
+  "webBridgeStart": "Start with this shift",
+  "webBridgeEdit": "Adjust first",
+  "webAppLineLink": "App Store"
 }

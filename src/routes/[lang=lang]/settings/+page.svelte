@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Footer from "$lib/components/Footer.svelte";
   import SettingsForm from "$lib/components/SettingsForm.svelte";
   import { settings } from "$lib/settings.svelte";
 
@@ -23,6 +24,7 @@
     <SettingsForm strings={data.strings} lang={data.lang} mode="full" />
   {/if}
   <p class="note">{data.strings.storedLocally}</p>
+  <div class="foot"><Footer strings={data.strings} lang={data.lang} /></div>
 </main>
 
 <style>
@@ -51,6 +53,10 @@
   h1 {
     margin: 0;
     font-size: 1rem;
+  }
+
+  .foot {
+    margin-top: var(--space-5);
   }
 
   .note {

@@ -9,5 +9,14 @@
   "optional": "Opcional",
   "storedLocally": "Tu horario y tu salario se quedan en este navegador.",
   "removeOvertime": "Quitar horas extra",
-  "shareGroupFrom": "Alguien compartió a qué hora sale cada uno"
+  "shareGroupFrom": "Alguien compartió a qué hora sale cada uno",
+  "webAppLine": "En el iPhone, la cuenta atrás también aparece en la pantalla bloqueada, en la Dynamic Island y en el Apple Watch.",
+  "webClassic": "Clásica",
+  "webBridgeTitle": "Tu horario desde la versión Clásica",
+  "webBridgeNotSet": "Aún sin definir",
+  "webBridgePayNote": "Tu sueldo se queda en el navegador donde usas la versión Clásica. Para ver lo ganado hoy, añádelo en Ajustes.",
+  "webBridgeHoursOnly": "Solo se han traído las horas. El resto de tus ajustes aquí no cambia.",
+  "webBridgeStart": "Empezar con este horario",
+  "webBridgeEdit": "Ajustar primero",
+  "webAppLineLink": "App Store"
 }

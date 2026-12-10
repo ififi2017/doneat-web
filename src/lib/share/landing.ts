@@ -115,13 +115,4 @@ export function detectDevice(ua: string, touchPoints: number): Device {
   return "desktop";
 }
 
-export const APP_STORE_URL = "https://apps.apple.com/app/id6802803318";
-export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.rainif.doneat";
-
-/** App Store link with the campaign classic uses, so 4.0 shares count the same. */
-export function appStoreUrl(campaign: "share-landing" | "share-reply" | "share-plan" | "share-group"): string {
-  const url = new URL(APP_STORE_URL);
-  url.searchParams.set("ct", campaign);
-  url.searchParams.set("mt", "8");
-  return url.toString();
-}
+export { APP_STORE_URL, GOOGLE_PLAY_URL, appStoreUrl } from "$lib/site-links";
