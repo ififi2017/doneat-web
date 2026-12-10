@@ -48,8 +48,10 @@
   function read(search: string): View {
     const params = parseShareParams(search);
     if (params.from === "share-plan") return { kind: "plan" };
-    // Three or more people: `g` lists every shift.
+    // Two or more people: `g` lists every shift.
     if (params.group && params.group.length > 1) return { kind: "group", shifts: params.group };
+    // A group of one with no `s` is that one person's share.
+    if (params.group?.length === 1 && !params.shift && params.from === "share") return { kind: "share", theirs: params.group[0] };
     const landing = parseShareLanding(search);
     if (!landing || landing.source === "share-plan") return { kind: "none" };
     return landing.source === "reply"
