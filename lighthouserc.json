@@ -5,7 +5,9 @@
       "url": [
         "/en/",
         "/zh-TW/",
-        "/ar/"
+        "/ar/",
+        "/en/settings/",
+        "/ar/share/?s=0900-1800&from=share"
       ],
       "numberOfRuns": 3
     },
