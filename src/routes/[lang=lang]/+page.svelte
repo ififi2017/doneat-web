@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { startSecondTick } from "@/lib/second-tick";
   import { getShiftEndAtMs, getShiftStartAtMs } from "@/lib/countdown";
   import type { ShiftTimeline } from "@/lib/countdown";
@@ -8,6 +8,7 @@
   import SettingsForm from "$lib/components/SettingsForm.svelte";
   import BrandMark from "$lib/components/BrandMark.svelte";
   import Water from "$lib/components/Water.svelte";
+  import { startDevClock } from "$lib/dev-clock";
   import { nowView, reminderDue, startShift } from "$lib/countdown-view";
   import { durationClock, timeOfDay } from "$lib/format";
   import { format } from "$lib/i18n";
@@ -41,6 +42,9 @@
     prefersReducedMotion,
     type LevelMotion,
   } from "$lib/motion";
+
+  // `?at=HH:MM[:SS]` moves the clock in `vite dev` only; builds drop it.
+  if (import.meta.env.DEV && typeof location !== "undefined") startDevClock(location.search);
 
   let { data } = $props();
   const strings = $derived(data.strings);
@@ -261,6 +265,8 @@
       void enter(fill, overflow, k);
       return;
     }
+    // While the first pour runs, a second's creep would restart it; it lands on the next one.
+    if (!stage.landed && prev === k && overtime === wasOvertime) return;
     if (prefersReducedMotion()) {
       fillMotion = overflowMotion = STILL;
       shown = { fill, overflow };
@@ -316,13 +322,15 @@
     fillMotion = overflowMotion = STILL;
     shown = { fill: start, overflow: 0 };
     if (k === "done") return celebrate(start, !celebrated(), true);
-    await nextFrame();
     const duration = overflow > 0 ? 0.75 : pourDuration(fill - start);
+    // Set the arrivals once the page is in the DOM but before it paints, so nothing flashes.
+    await tick();
+    reveal(start, fill, duration);
+    await nextFrame();
     fillMotion = { duration, ease: POUR, delay: LEAD_IN };
     // Overtime: the plum presses down from 0.40 s while the orange fills.
     overflowMotion = { duration: 0.55, ease: EASE_OUT, delay: LEAD_IN + 0.4 };
     shown = { fill, overflow };
-    reveal(start, fill, duration);
     later(LEAD_IN + duration, () => (stage.landed = true));
   }
 
@@ -332,12 +340,13 @@
     stage.spin = false;
     fillMotion = overflowMotion = STILL;
     shown = { fill: start, overflow: 0 };
-    await nextFrame();
     const lead = cold ? LEAD_IN : SURGE_LEAD_IN;
     const duration = fresh || !cold ? SURGE : pourDuration(1 - start);
+    await tick();
+    if (cold) reveal(start, 1, duration);
+    await nextFrame();
     fillMotion = { duration, ease: POUR, delay: lead };
     shown = { fill: 1, overflow: 0 };
-    if (cold) reveal(start, 1, duration);
     later(lead, () => (stage.celebrate = fresh ? "fresh" : "drop"));
     later(lead + duration, () => (stage.landed = true));
     if (fresh) {
@@ -348,8 +357,9 @@
 
   /**
    * Arrival by position (iOS fillReveal): in the water, an element starts when
-   * the surface passes its middle; above it, when the water is 40% up, one
-   * 44 px row every 0.045 s from the top.
+   * the surface passes its middle; above it, at once, one 44 px row every
+   * 0.045 s from the top, so the page is there while the water pours.
+   * (iOS waits until the water is 40% up; on the web that read as a blank wait.)
    */
   function reveal(start: number, fill: number, duration: number) {
     const surface = surfaceCopy();
@@ -360,8 +370,7 @@
       const box = el.getBoundingClientRect();
       const middle = 1 - (box.top + box.height / 2) / height;
       if (rise > 0 && middle <= fill) return LEAD_IN + duration * pourTimeAt((middle - start) / rise);
-      const from = rise > 0 ? duration * pourTimeAt(0.4) : 0.08;
-      return LEAD_IN + from + ROW_STEP * Math.floor(Math.max(0, box.top) / 44);
+      return ROW_STEP * Math.floor(Math.max(0, box.top) / 44);
     });
     for (const root of document.querySelectorAll<HTMLElement>("main.now")) {
       root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el, i) => {
