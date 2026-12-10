@@ -39,7 +39,7 @@
 
 <style>
   dialog {
-    width: min(100% - 1.5rem, 26rem);
+    width: min(100% - 1.5rem, 28rem);
     max-height: calc(100dvh - 1.5rem);
     margin: auto;
     padding: 0;
@@ -50,43 +50,75 @@
     box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
   }
 
-  dialog::backdrop {
-    background: rgb(22 13 28 / 0.4);
+  dialog[open] {
+    animation: appear 0.3s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  /* Phones: a sheet from the bottom edge. */
+  dialog::backdrop {
+    background: rgb(22 13 28 / 0.4);
+    animation: dim 0.3s ease-out;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Phones: a sheet up from the bottom edge, with a grabber (0.32 s). */
   @media (max-width: 40rem) {
     dialog {
-      width: calc(100% - 1rem);
+      width: 100%;
       max-width: none;
-      margin: auto auto max(0.5rem, env(safe-area-inset-bottom));
+      max-height: calc(100dvh - 2.5rem);
+      margin: auto 0 0;
+      border-radius: 28px 28px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    dialog::before {
+      content: "";
+      display: block;
+      width: 36px;
+      height: 5px;
+      margin: 8px auto 0;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--ink) 25%, transparent);
     }
 
     dialog[open] {
-      animation: rise 260ms cubic-bezier(0.2, 0, 0, 1);
+      animation: rise 0.32s cubic-bezier(0.23, 1, 0.32, 1);
     }
   }
 
   @keyframes rise {
     from {
-      transform: translateY(24px);
-      opacity: 0;
+      transform: translateY(100%);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     dialog[open] {
-      animation: none;
+      animation: dim 0.16s ease-out;
     }
   }
 
   .body {
-    padding: var(--space-5) var(--space-5) var(--space-4);
+    padding: 12px 20px 16px;
   }
 
   h2 {
-    margin: 0 0 var(--space-4);
-    font-size: 1.25rem;
+    margin: 4px 0 16px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    text-align: center;
   }
 
   .sr,
@@ -98,36 +130,46 @@
     clip-path: inset(50%);
   }
 
-  /* Pieces both drawers use. */
+  /* Pieces every drawer uses, in the iOS Fill style. */
   dialog :global(.segmented) {
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
-    padding: 2px;
-    border: 1px solid var(--divider);
-    border-radius: 999px;
+    gap: 6px;
   }
 
   dialog :global(.segmented button) {
-    min-height: 36px;
-    border: 0;
-    border-radius: 999px;
+    min-height: 40px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
     cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      scale 0.14s ease-out;
   }
 
   dialog :global(.segmented button[aria-checked="true"]),
   dialog :global(.segmented button[aria-selected="true"]),
   dialog :global(.segmented button[aria-pressed="true"]) {
-    background: var(--water);
-    color: var(--ink-on-water);
-    font-weight: 600;
+    background: var(--ink);
+    color: var(--ground);
+    font-weight: 700;
+  }
+
+  dialog :global(.card) {
+    padding: 0 16px;
+    border-radius: 22px;
+    background: var(--card);
   }
 
   dialog :global(.hint) {
-    margin: var(--space-2) 0;
+    margin: 8px 0;
     font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--muted);
@@ -137,8 +179,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-5);
+    gap: 8px;
+    margin-top: 20px;
   }
 
   dialog :global(.spacer) {
@@ -147,18 +189,24 @@
 
   dialog :global(.primary),
   dialog :global(.secondary) {
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border-radius: 999px;
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 26px;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition: scale 0.14s ease-out;
+  }
+
+  dialog :global(:is(.primary, .secondary, .segmented button):active) {
+    scale: 0.97;
   }
 
   dialog :global(.primary) {
     border: 0;
     background: var(--ink);
     color: var(--ground);
+    font-weight: 700;
   }
 
   dialog :global(.primary:disabled) {
@@ -167,8 +215,8 @@
   }
 
   dialog :global(.secondary) {
-    border: 1.5px solid var(--ink);
-    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
     color: inherit;
   }
 

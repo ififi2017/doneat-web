@@ -145,3 +145,18 @@ describe("long shifts", () => {
     expect(v.hoursText).toBe("04");
   });
 });
+
+describe("the last second rounds up, as DoneAt 4.0 on iPhone shows it", () => {
+  const start = at("2026-12-09T09:00:00+08:00");
+  const { shift } = running(base, start);
+  const view = (iso: string) => nowView(base, shift, at(iso));
+
+  it("reads 0:00:01 until the end, and 0:00:00 only when the day is full", () => {
+    const last = view("2026-12-09T17:59:59.020+08:00");
+    expect([last.hours, last.minutes, last.seconds, last.done]).toEqual([0, 0, 1, false]);
+    const mid = view("2026-12-09T17:59:58.500+08:00");
+    expect([mid.minutes, mid.seconds]).toEqual([0, 2]);
+    const end = view("2026-12-09T18:00:00.000+08:00");
+    expect([end.hours, end.minutes, end.seconds, end.done]).toEqual([0, 0, 0, true]);
+  });
+});

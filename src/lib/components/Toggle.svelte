@@ -48,7 +48,7 @@
   }
 
   input:checked {
-    background: var(--water);
+    background: var(--control);
   }
 
   input:checked::after {

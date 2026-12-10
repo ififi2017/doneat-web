@@ -1,89 +1,197 @@
 <script lang="ts">
   /**
-   * The full-page water. `level` (0–1) fills from the bottom; `overflow`
-   * (0–1) is overtime pouring in from the top. Only transform moves: each
-   * layer is the full viewport tall and slides, so the once-a-second change
-   * never relayouts. The waves drift with a CSS animation that pauses while
-   * the tab is hidden and is still under reduced motion.
+   * What rides the water's level, as on iPhone:
+   * - the swell: one sine 1.5 px high, a crest every ~239 px, travelling a
+   *   wavelength every 4 s; in the shift's last minute it builds to 1.6×.
+   *   It runs only while the day is rising and the water has landed.
+   * - the ball (22 px, orange with an ink ring) bobbing on the line;
+   * - the "time · percent" tag, centred on the line at the trailing edge;
+   * - in overtime, the cream tag riding the plum's edge.
+   * Each layer follows `--line` / `--over` with the page's level motion, so
+   * it moves with the water on the same curve. Still under reduced motion
+   * and while the tab is hidden.
    */
-  let { level, overflow = 0 }: { level: number; overflow?: number } = $props();
-  const clamp = (n: number) => Math.min(1, Math.max(0, n));
-  const fill = $derived(clamp(level));
-  const top = $derived(clamp(overflow));
-  const path =
-    "M0 12 C120 0 240 0 360 12 S600 24 720 12 S960 0 1080 12 S1320 24 1440 12 S1680 0 1800 12 S2040 24 2160 12 S2400 0 2520 12 S2760 24 2880 12 V24 H0Z";
+  let {
+    moving,
+    final = false,
+    ball = false,
+    ballX = 20,
+    tag = null,
+    overflowTag = null,
+    landed = false,
+  }: {
+    moving: boolean;
+    final?: boolean;
+    ball?: boolean;
+    ballX?: number;
+    tag?: string[] | null;
+    overflowTag?: string[] | null;
+    landed?: boolean;
+  } = $props();
+
+  const AMPLITUDE = 1.5;
+  const RADIUS = 38; // px per radian: wavelength 2π·38 ≈ 238.8 px
+  const WAVELENGTH = 2 * Math.PI * RADIUS;
+  const PERIOD = 4;
+
+  // Wide enough for any window, plus the wavelength it travels.
+  const width = 3840;
+  // Every surface keeps one phase, taken from the clock rather than page load.
+  const phase = (Date.now() / 1000) % PERIOD;
+
+  const points = Array.from({ length: width / 4 + 1 }, (_, i) => `L${i * 4} ${(6 - AMPLITUDE * Math.sin((i * 4) / RADIUS)).toFixed(2)}`);
+  const path = `M0 12${points.join("")}L${width} 12Z`;
+  /** The ball sits on the sine where it is. */
+  const ballPhase = $derived(-(phase + (PERIOD * (ballX + 11)) / WAVELENGTH) % PERIOD);
 </script>
 
-<div class="layer water" aria-hidden="true" style:transform={`translateY(${(1 - fill) * 100}%)`}>
-  <svg class="wave" viewBox="0 0 2880 24" preserveAspectRatio="none"><path d={path} /></svg>
+<div class="layer under" aria-hidden="true">
+  {#if moving}
+    <div class="swell" class:final style:--wavelength={`${WAVELENGTH}px`} style:animation-delay={`-${phase.toFixed(3)}s`}>
+      <svg {width} height="12" viewBox={`0 0 ${width} 12`}><path d={path} /></svg>
+    </div>
+  {/if}
 </div>
-<div class="layer overflow" aria-hidden="true" style:transform={top > 0 ? `translateY(${-(1 - top) * 100}%)` : "translateY(calc(-100% - 24px))"}>
-  <svg class="wave" viewBox="0 0 2880 24" preserveAspectRatio="none"><path d={path} /></svg>
+
+<div class="layer over" aria-hidden="true">
+  {#if ball}
+    <span class="ball" class:shown={landed} class:bob={moving} style:inset-inline-start={`${ballX}px`} style:animation-delay={`${ballPhase.toFixed(3)}s`}></span>
+  {/if}
+  {#if tag}<span class="tag" class:shown={landed}><span>{tag[0]}</span><span>{tag[1]}</span></span>{/if}
+</div>
+
+<div class="layer edge" aria-hidden="true">
+  {#if overflowTag}<span class="tag cream" class:shown={landed}><span>{overflowTag[0]}</span><span>{overflowTag[1]}</span></span>{/if}
 </div>
 
 <style>
   .layer {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    transition: transform 900ms cubic-bezier(0.2, 0, 0, 1);
-    will-change: transform;
     pointer-events: none;
+    transform: translateY(var(--line));
+    transition: transform var(--fill-motion);
+  }
+
+  .under {
     z-index: 0;
   }
 
-  .water {
-    background: var(--water);
-    --wave: var(--water);
+  .over {
+    z-index: 4;
   }
 
-  .overflow {
-    background: var(--overflow);
-    --wave: var(--overflow);
+  .edge {
+    z-index: 4;
+    transform: translateY(var(--over));
+    transition: transform var(--over-motion);
   }
 
-  .wave {
+  .swell {
     position: absolute;
     left: 0;
-    top: -23px;
-    width: 200%;
-    height: 24px;
-    fill: var(--wave);
-    animation: drift 9s linear infinite;
+    top: -6px;
+    height: 12px;
+    transform-origin: 0 6px;
+    transition: scale 1s linear;
+    animation: travel 4s linear infinite;
   }
 
-  /* The overtime's edge hangs below it, upside down. */
-  .overflow .wave {
-    top: auto;
-    bottom: -23px;
-    transform: scaleY(-1);
-    animation-name: drift-flipped;
-    animation-duration: 11s;
+  /* The last minute: the swell builds to 1.6× (iOS fillFinalSwell). */
+  .swell.final {
+    scale: 1 1.6;
+    transition-duration: 60s;
   }
 
-  :global(html.hidden-tab) .wave {
+  svg {
+    display: block;
+    fill: var(--water);
+  }
+
+  @keyframes travel {
+    to {
+      transform: translateX(calc(-1 * var(--wavelength)));
+    }
+  }
+
+  /* Marks arrive once the water lands: 0.28 s, the tag a beat later. */
+  .ball,
+  .tag {
+    position: absolute;
+    top: 0;
+    opacity: 0;
+    transition: opacity 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .shown {
+    opacity: 1;
+  }
+
+  .tag.shown {
+    transition-delay: 0.04s;
+  }
+
+  .ball {
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: var(--water);
+    box-sizing: border-box;
+  }
+
+  .ball.bob {
+    animation: bob 4s ease-in-out infinite;
+  }
+
+  /* One period of the swell, sampled: the ball rides the same sine. */
+  @keyframes bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    25% {
+      translate: 0 -1.5px;
+    }
+    75% {
+      translate: 0 1.5px;
+    }
+  }
+
+  .tag {
+    inset-inline-end: var(--inset);
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    margin-top: -15px;
+    padding: 0 12px;
+    border-radius: 15px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    gap: 8px;
+  }
+
+  .tag.cream {
+    background: var(--cream);
+    color: var(--overflow);
+  }
+
+  :global(html.hidden-tab) .swell,
+  :global(html.hidden-tab) .ball {
     animation-play-state: paused;
   }
 
-  @keyframes drift {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  @keyframes drift-flipped {
-    from {
-      transform: scaleY(-1);
-    }
-    to {
-      transform: scaleY(-1) translateX(-50%);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .layer {
-      transition: none;
+    .swell {
+      display: none;
     }
-    .wave {
+
+    .ball {
       animation: none;
     }
   }

@@ -4,7 +4,12 @@
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 
-const BUDGET = 60 * 1024;
+// 70 KB is a hard ceiling. The owner raised it from 60 KB on 2026-12-10 so the
+// web app could carry DoneAt 4.0's full iPhone motion (pour, swell, rolling
+// digits, the full-day moment) without splitting the Now page or cutting
+// motion. New features must fit under it; they may not raise it again on
+// the same grounds.
+const BUDGET = 70 * 1024;
 const html = await readFile(new URL("../build/en/index.html", import.meta.url), "utf8");
 const scripts = new Set(
   [...html.matchAll(/(?:href|src)="([^"]+\.js)"/g), ...html.matchAll(/import\("([^"]+\.js)"\)/g)].map(

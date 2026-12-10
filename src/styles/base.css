@@ -15,16 +15,27 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
+  /* Light and dark cross over in 0.28 s, as on iPhone. */
+  transition:
+    background-color 0.28s ease,
+    color 0.28s ease;
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Reduced motion, as on iPhone: nothing rises, rolls or sloshes; a change
+ * that still needs to be seen is a 0.16 s fade or lands at once.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.16s !important;
+    transition-delay: 0s !important;
+    transition-timing-function: ease-out !important;
   }
 }

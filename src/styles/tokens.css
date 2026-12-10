@@ -22,11 +22,17 @@
   --ink-on-overflow: var(--cream);
   --muted-on-overflow: color-mix(in srgb, var(--cream) 72%, transparent);
   --divider-on-overflow: color-mix(in srgb, var(--cream) 30%, transparent);
-  --divider: color-mix(in srgb, var(--plum) 18%, transparent);
-  --muted: color-mix(in srgb, var(--plum) 68%, transparent);
+  /* Hairlines are the ink at 30%, on every layer (iOS 4.0). */
+  --divider: color-mix(in srgb, var(--plum) 30%, transparent);
+  --muted: #5c4a57;
+  --card: #fff9ef;
+  --elevated: #fffdf8;
+  --future: #a8979f;
+  --rest: #cdb894;
+  --control: var(--plum);
   /* Text and lines drawn on the water are always plum. */
-  --divider-on-water: color-mix(in srgb, var(--plum) 35%, transparent);
-  --muted-on-water: color-mix(in srgb, var(--plum) 78%, transparent);
+  --divider-on-water: color-mix(in srgb, var(--plum) 30%, transparent);
+  --muted-on-water: color-mix(in srgb, var(--plum) 82%, transparent);
 
   --font-body: "Geist Variable", system-ui, -apple-system, "PingFang TC", "PingFang SC",
     "Hiragino Sans", "Noto Sans CJK", "Noto Sans", sans-serif;
@@ -51,8 +57,13 @@
     --water: var(--orange-dark);
     --ink: var(--cream);
     --overflow: var(--dusk);
-    --divider: color-mix(in srgb, var(--cream) 16%, transparent);
-    --muted: color-mix(in srgb, var(--cream) 68%, transparent);
+    --divider: color-mix(in srgb, var(--cream) 30%, transparent);
+    --muted: #c9b9cc;
+    --card: #3a2546;
+    --elevated: #452e52;
+    --future: #7a6670;
+    --rest: #8e7a99;
+    --control: var(--orange);
     color-scheme: dark;
   }
 }
@@ -62,8 +73,13 @@
   --water: var(--orange-dark);
   --ink: var(--cream);
   --overflow: var(--dusk);
-  --divider: color-mix(in srgb, var(--cream) 16%, transparent);
-  --muted: color-mix(in srgb, var(--cream) 68%, transparent);
+  --divider: color-mix(in srgb, var(--cream) 30%, transparent);
+  --muted: #c9b9cc;
+  --card: #3a2546;
+  --elevated: #452e52;
+  --future: #7a6670;
+  --rest: #8e7a99;
+  --control: var(--orange);
   color-scheme: dark;
 }
 
@@ -73,4 +89,11 @@
   src: url("/fonts/doneat-digits.woff2") format("woff2");
   font-display: block;
   unicode-range: U+0025, U+002B, U+002C, U+002E, U+0030-003A, U+2212;
+}
+
+/* A water height that can animate, so text split at it moves with the water. */
+@property --h {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
 }

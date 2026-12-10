@@ -18,5 +18,6 @@
   "webBridgeHoursOnly": "引き継いだのは勤務時間だけです。ここでのほかの設定はそのままです。",
   "webBridgeStart": "このシフトで始める",
   "webBridgeEdit": "先に調整する",
-  "webAppLineLink": "App Store"
+  "webAppLineLink": "App Store",
+  "webShareToday": "今日をシェア"
 }

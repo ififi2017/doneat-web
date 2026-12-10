@@ -65,10 +65,12 @@ export function timeOfDay(lang: string, ms: number): string {
   }
 }
 
-export function today(lang: string, ms: number): string {
+/** The bar's date; without the weekday where a pill shares the bar. */
+export function today(lang: string, ms: number, weekday = true): string {
+  const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", ...(weekday ? { weekday: "short" } : {}) };
   try {
-    return new Intl.DateTimeFormat(lang, { month: "short", day: "numeric", weekday: "short" }).format(ms);
+    return new Intl.DateTimeFormat(lang, options).format(ms);
   } catch {
-    return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", weekday: "short" }).format(ms);
+    return new Intl.DateTimeFormat(undefined, options).format(ms);
   }
 }

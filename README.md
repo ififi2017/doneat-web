@@ -31,9 +31,18 @@ npm run dev
 | `npm run check` | Type and Svelte checks |
 | `npm test` | Unit tests, including the shared rule tests |
 | `npm run build` | Static site in `build/` |
-| `npm run check:size` | First-load JavaScript budget (60 KB gzip) |
+| `npm run check:size` | First-load JavaScript budget (70 KB gzip, a hard ceiling; see below) |
 | `npm run preview:worker` | Build output behind the Worker, on port 8788 |
 | `npm run font:digits` | Rebuild the digit font subset |
+
+## JavaScript budget
+
+The JavaScript a language page loads on a first visit must stay under
+70 KB gzip; `npm run check:size` fails the build above it. The owner
+raised the budget from 60 KB on 2026-12-10 so the web app could carry
+DoneAt 4.0's full iPhone motion without splitting the Now page or
+cutting motion. 70 KB is a hard ceiling: new features fit under it, and
+may not raise it again on the same grounds.
 
 ## Fonts
 

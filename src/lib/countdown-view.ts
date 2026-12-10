@@ -143,9 +143,12 @@ export function nowView(
   const overtimeMultiplier = shift.overtimeEndAtMs ? (sessionMultiplier ?? s.overtimePayMultiplier) : s.overtimePayMultiplier;
   const remainingMs = getShiftRemainingMs(shift, nowMs);
   const done = remainingMs <= 0;
-  const hours = Math.floor(remainingMs / 3_600_000);
-  const minutes = Math.floor((remainingMs % 3_600_000) / 60_000);
-  const seconds = Math.floor((remainingMs % 60_000) / 1000);
+  // Whole seconds rounded up, as DoneAt 4.0 on iPhone shows them: the last
+  // second reads 0:00:01 and 0:00:00 arrives with the full day.
+  const left = Math.ceil(remainingMs / 1000);
+  const hours = Math.floor(left / 3600);
+  const minutes = Math.floor((left % 3600) / 60);
+  const seconds = left % 60;
   const durationMs = getShiftDurationMs(shift);
   const hoursText = durationMs / 3_600_000 >= 10 ? pad2(hours) : String(hours);
   // Classic sets progress to exactly 100 once the shift is over.

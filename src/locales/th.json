@@ -18,5 +18,6 @@
   "webBridgeHoursOnly": "ย้ายมาเฉพาะเวลาเข้าออกงาน การตั้งค่าอื่นที่นี่ยังเหมือนเดิม",
   "webBridgeStart": "เริ่มด้วยกะนี้",
   "webBridgeEdit": "ปรับก่อน",
-  "webAppLineLink": "App Store"
+  "webAppLineLink": "App Store",
+  "webShareToday": "แชร์วันนี้"
 }
