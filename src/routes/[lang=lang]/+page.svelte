@@ -417,6 +417,12 @@
 
   const inset = $derived(viewport.width >= 768 ? 48 : 20);
   const lineY = $derived((1 - targetFill) * viewport.height);
+  /**
+   * Late in the day the water reaches the bar. iOS stops it under the status
+   * bar; the web has no status bar, so it deliberately rises all the way to
+   * the top (owner, 2026-12-10). The bar's text splits like any other, and the
+   * tag moves into the bar as a pill.
+   */
   const late = $derived(kind === "running" && !inOvertime && targetFill > 0 && lineY < layout.barBottom + 22);
   const percentText = $derived(view ? `${Math.floor(Math.min(view.progress, 100))}%` : "");
   const headerPill = $derived(
