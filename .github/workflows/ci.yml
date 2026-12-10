@@ -24,6 +24,9 @@ jobs:
       # Includes the upstream rule tests from the pinned submodule.
       - run: npm test
       - run: npm run build
+      # Resize, the layered copies' accessibility and the entry, in Chromium.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - run: npm run check:size
       - name: Lighthouse
         run: npx --yes @lhci/cli@0.15.x autorun
