@@ -3,6 +3,7 @@
   import { startSecondTick } from "@/lib/second-tick";
   import { decodeShift, encodeShift, parseShareLanding, parseShareParams, type Shift } from "@/lib/share";
   import { compareShifts, compareTile, formatHm, formatHms, shareEndChoices, type CompareTile } from "@/lib/share-compare";
+  import BrandMark from "$lib/components/BrandMark.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import { format, type Strings } from "$lib/i18n";
   import {
@@ -104,13 +105,12 @@
 {#snippet tileBox(label: string, tile: CompareTile, size: "big" | "small")}
   <div
     class="tile {size}"
-    class:full={tile.phase === "done"}
+    style:--h={`${tile.phase === "done" ? 100 : Math.max(0, Math.min(100, tile.progress))}%`}
     role="img"
     aria-label={size === "small"
       ? `${label}. ${formatHm(tile.remainingMs)}. ${format(s.shareCardOffAt, { time: tile.shift.end })}`
       : `${label}. ${tile.phase === "done" ? tileCaption(tile) : `${formatHms(tile.remainingMs)} ${tileCaption(tile)}`}`}
   >
-    <span class="water" style:height={`${tile.phase === "done" ? 100 : Math.max(0, Math.min(100, tile.progress))}%`}></span>
     <span class="label">{label}</span>
     <span class="time" dir="ltr">
       {#if tile.phase === "done" && size === "big"}{s.shareTileFull}{:else if size === "big"}{formatHms(tile.remainingMs)}{:else}{formatHm(tile.remainingMs)}{/if}
@@ -131,7 +131,10 @@
 
 <main>
   <header>
-    <a class="brand" href="../">DoneAt</a>
+    <a class="brand" href="../">
+      <BrandMark />
+      DoneAt
+    </a>
   </header>
 
   {#if view?.kind === "share" && theirs && theirTile}
@@ -228,9 +231,9 @@
 
 <style>
   main {
-    max-width: 34rem;
+    max-width: 560px;
     margin: 0 auto;
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: max(env(safe-area-inset-top), 12px) 20px max(env(safe-area-inset-bottom), 20px);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -241,6 +244,10 @@
   }
 
   .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
     font-weight: 700;
     color: inherit;
     text-decoration: none;
@@ -254,7 +261,9 @@
 
   h1 {
     margin: var(--space-4) 0 0;
-    font-size: 1.75rem;
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
     line-height: 1.2;
     text-wrap: balance;
   }
@@ -272,10 +281,29 @@
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    border: 2.5px solid var(--ink);
     border-radius: 28px;
-    box-shadow: inset 0 0 0 1.5px var(--divider);
     padding: var(--space-4) var(--space-5);
     isolation: isolate;
+    /*
+     * The tile's text is painted by its background, split at the water's
+     * height: ink above, plum on the water, moving with the water itself.
+     * The water pours in on arrival (0.95 s), then follows the clock (0.16 s).
+     */
+    background:
+      linear-gradient(to top, var(--ink-on-water) var(--h), var(--ink) var(--h)),
+      linear-gradient(to top, var(--water) var(--h), transparent var(--h));
+    -webkit-background-clip: text, border-box;
+    background-clip: text, border-box;
+    color: transparent;
+    transition: --h 0.16s linear;
+    animation: pour 0.95s cubic-bezier(0.4, 0, 0.2, 1) 0.18s backwards;
+  }
+
+  @keyframes pour {
+    from {
+      --h: 0%;
+    }
   }
 
   .tile.big {
@@ -288,18 +316,6 @@
     border-radius: 22px;
   }
 
-  .water {
-    position: absolute;
-    inset: auto 0 0 0;
-    background: var(--water);
-    z-index: -1;
-  }
-
-  /* Text on a full tile sits on water: plum in both themes. */
-  .tile.full {
-    color: var(--ink-on-water);
-  }
-
   .label,
   .caption {
     font-size: 0.875rem;
@@ -308,7 +324,8 @@
 
   .time {
     font-family: var(--font-digits);
-    font-size: min(4.5rem, calc((100vw - 5rem) / 5.6));
+    font-size: min(4.5rem, calc((100vw - 5rem) / 5.8));
+    letter-spacing: -0.034em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
@@ -327,14 +344,23 @@
     min-height: 44px;
     min-width: 4.5rem;
     padding: 0 var(--space-4);
-    border: 1.5px solid var(--ink);
-    border-radius: 999px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
     background: transparent;
     color: inherit;
     font: inherit;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      scale 0.14s ease-out;
+  }
+
+  .chips button:active,
+  .primary:active {
+    scale: 0.97;
   }
 
   .chips button[aria-pressed="true"] {
@@ -419,6 +445,7 @@
     border: 0;
     background: var(--ink);
     color: var(--ground);
+    transition: scale 0.14s ease-out;
   }
 
   .quiet {
@@ -462,14 +489,14 @@
     grid-template-columns: auto 1fr;
     gap: var(--space-1) var(--space-3);
     padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--divider);
+    border-bottom: 1.5px solid var(--divider);
   }
 
   .group .bar {
     grid-column: 1 / -1;
-    height: 10px;
+    height: 14px;
+    border: 2px solid var(--ink);
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--divider);
     overflow: hidden;
   }
 
@@ -496,15 +523,16 @@
     gap: 6px;
   }
 
+  /* As the iOS leave-plan card: leave days filled with ink, the rest dashed. */
   .days span {
     aspect-ratio: 3 / 4;
-    border-radius: 8px;
-    box-shadow: inset 0 0 0 1.5px var(--divider);
+    border-radius: 10px;
+    border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent);
   }
 
   .days span.leave {
-    background: var(--water);
-    box-shadow: none;
+    background: var(--ink);
+    border: 2px solid var(--ink);
   }
 
   :is(a, button, input):focus-visible {

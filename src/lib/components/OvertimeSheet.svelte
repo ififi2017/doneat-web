@@ -66,10 +66,25 @@
     }
   }
 
+  /** The large end time: 24-hour digits, as on iPhone. */
+  const clock24 = (ms: number) => {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+
   const start = $derived(overtimeStartMs(shift.plannedEndAtMs, draft.restMinutes));
   const end = $derived(overtimeCandidateEnd(shift, draft, nowMs));
   const durations = $derived(overtimeDurationChoices(shift.plannedEndAtMs, draft.restMinutes, nowMs));
   const multiplier = $derived(overtimePayChoiceMultiplier(draft.payChoice, draft.payCustom));
+  /** iOS quick adjust: move the end by a quarter or a whole hour. */
+  const CHIPS = [-15, 15, 30, 60];
+  const signed = $derived(numberFormat({ style: "unit", unit: "minute", unitDisplay: "long", signDisplay: "always" }));
+  function nudge(delta: number) {
+    const [h, m] = draft.endTime.split(":").map(Number);
+    const total = (((h * 60 + m + delta) % 1440) + 1440) % 1440;
+    draft = { ...draft, endTime: `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}` };
+  }
+
   const payNote = $derived(
     draft.payChoice === "unpaid"
       ? strings.overtimeUnpaidSheetNote
@@ -81,7 +96,6 @@
 
 <Sheet bind:open title={draft.adjusts ? strings.adjustOvertime : strings.overtimeTitle} description={strings.overtimeDescription}>
   <form onsubmit={(e) => { e.preventDefault(); if (end !== null) onConfirm(); }}>
-
     <div class="segmented" role="radiogroup" aria-label={strings.overtimeEndTime}>
       {#each ["until", "duration"] as const as entry (entry)}
         <button
@@ -95,13 +109,34 @@
       {/each}
     </div>
 
-    <div class="list">
-      {#if draft.entry === "until"}
-        <label class="row">
-          <span>{strings.overtimeEndTime}</span>
-          <input type="time" required value={draft.endTime} onchange={(e) => e.currentTarget.value && (draft = { ...draft, endTime: e.currentTarget.value })} />
+    <!-- The end, large; how much it adds at the trailing edge. -->
+    <div class="end">
+      <p class="end-time">
+        <span class="end-label">{strings.overtimeEndTime}</span>
+        <span class="end-value" dir="ltr">{end !== null ? clock24(end) : "--:--"}</span>
+      </p>
+      {#if end !== null}<p class="end-adds">+{length(end - start)}</p>{/if}
+    </div>
+
+    {#if draft.entry === "until"}
+      <div class="chips">
+        {#each CHIPS as delta (delta)}
+          <button type="button" aria-label={signed.format(delta)} onclick={() => nudge(delta)}>{delta > 0 ? "+" : "−"}{Math.abs(delta)}</button>
+        {/each}
+        <label class="chip-time">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+          <input
+            type="time"
+            required
+            aria-label={strings.overtimeEndTime}
+            value={draft.endTime}
+            onclick={(e) => e.currentTarget.showPicker?.()}
+            onchange={(e) => e.currentTarget.value && (draft = { ...draft, endTime: e.currentTarget.value })}
+          />
         </label>
-      {:else}
+      </div>
+    {:else}
+      <div class="card list">
         <label class="row">
           <span>{strings.overtimeModeDuration}</span>
           <select value={String(draft.durationMinutes)} onchange={(e) => (draft = { ...draft, durationMinutes: Number(e.currentTarget.value) })}>
@@ -110,7 +145,10 @@
             {/each}
           </select>
         </label>
-      {/if}
+      </div>
+    {/if}
+
+    <div class="card list">
       <label class="row">
         <span>{strings.overtimeRestRow}</span>
         <select value={String(draft.restMinutes)} onchange={(e) => (draft = { ...draft, restMinutes: Number(e.currentTarget.value) })}>
@@ -160,7 +198,7 @@
       {/if}
       <span class="spacer"></span>
       <button type="button" class="secondary" onclick={() => (open = false)}>{strings.notNow}</button>
-      <button type="submit" class="primary" disabled={end === null}>
+      <button type="submit" class="primary wide" disabled={end === null}>
         {draft.adjusts ? strings.saveAction : strings.confirmOvertime}
       </button>
     </div>
@@ -168,18 +206,117 @@
 </Sheet>
 
 <style>
+  .end {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .end-time {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .end-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .end-value {
+    display: block;
+    font-family: var(--font-digits);
+    font-size: min(46px, 12vw);
+    letter-spacing: -0.034em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .end-adds {
+    margin: 0 0 6px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* −15, +15, +30, +60 and a picker: equal capsules, 6 px apart. */
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .chips button,
+  .chip-time {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+    border-radius: 20px;
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+    transition: scale 0.14s ease-out;
+  }
+
+  .chips button:active {
+    scale: 0.97;
+  }
+
+  .chip-time svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .chip-time input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .chip-time:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
   .list {
-    margin-top: var(--space-3);
-    border-top: 1px solid var(--divider);
+    margin-top: 16px;
   }
 
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 48px;
-    border-bottom: 1px solid var(--divider);
+    gap: 16px;
+    min-height: 52px;
+  }
+
+  .row + .row,
+  .hint + .row {
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .list .hint {
+    margin: 0 0 10px;
   }
 
   input,
@@ -200,8 +337,13 @@
   }
 
   .summary {
-    margin: var(--space-3) 0 0;
-    font-weight: 600;
+    margin: 12px 0 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  .wide {
+    min-width: 40%;
   }
 </style>

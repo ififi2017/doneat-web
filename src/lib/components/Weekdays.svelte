@@ -44,36 +44,48 @@
     min-width: 0;
   }
 
+  /* Floated, so the legend sits in the card's flow rather than on its edge. */
   legend {
+    float: inline-start;
+    width: 100%;
     padding: 0;
-    margin-bottom: var(--space-3);
+    margin-bottom: 12px;
   }
+
 
   .pills {
     display: flex;
+    clear: both;
     gap: 6px;
   }
 
+  /* iOS day capsules: an ink outline; a workday is filled with ink. */
   button {
     flex: 1;
     min-width: 0;
-    min-height: 36px;
-    border-radius: 999px;
-    border: 1px solid var(--divider);
+    min-height: 44px;
+    border-radius: 14px;
+    border: 2px solid var(--ink);
     background: transparent;
     color: inherit;
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
-    opacity: 0.7;
     cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      scale 0.14s ease-out;
+  }
+
+  button:active {
+    scale: 0.97;
   }
 
   button.on {
-    background: var(--water);
-    border-color: var(--water);
-    color: var(--ink-on-water);
-    opacity: 1;
+    background: var(--ink);
+    color: var(--ground);
+    font-weight: 700;
   }
 
   button:focus-visible {

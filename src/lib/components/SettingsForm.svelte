@@ -1,38 +1,32 @@
 <script lang="ts">
-  import { OVERTIME_PAY_PRESETS } from "@/lib/overtime-sheet-plan";
-  import { languageNames } from "@/i18n-config";
-  import { goto } from "$app/navigation";
-  import { isRestDayToday, scheduledWorkdaysThisMonth } from "$lib/countdown-view";
-  import { format, type Strings } from "$lib/i18n";
-  import { locales } from "$lib/locale";
+  import { isRestDayToday } from "$lib/countdown-view";
+  import type { Strings } from "$lib/i18n";
   import { requestNotificationPermission } from "$lib/notify";
   import { settings } from "$lib/settings.svelte";
-  import type { Theme } from "$lib/settings";
   import Toggle from "./Toggle.svelte";
   import Weekdays from "./Weekdays.svelte";
 
   /**
-   * The settings, one item per row, matching the classic form item for
-   * item. `setup` shows the first-run subset; pay opens the full page.
+   * The shift: two time cards and the workdays; in setup, the reminder and
+   * a link to pay. The settings page adds the rest (SettingsMore).
    */
   let { strings, lang, mode }: { strings: Strings; lang: string; mode: "setup" | "full" } = $props();
 
   const s = $derived(settings.value);
   const nowMs = Date.now();
 
-  // Classic masks the amount while the field is not focused.
-  let amountFocused = $state(false);
+  const times = $derived([
+    { key: "startTime" as const, label: strings.startTime },
+    { key: "endTime" as const, label: strings.endTime },
+  ]);
+  const minutes = $derived(new Intl.NumberFormat(lang, { style: "unit", unit: "minute", signDisplay: "always" }));
 
-  const multiplierFormat = $derived(new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }));
-  const overtimeChoice = $derived(
-    s.overtimePayMultiplier === 0
-      ? "unpaid"
-      : (OVERTIME_PAY_PRESETS as readonly number[]).includes(s.overtimePayMultiplier)
-        ? String(s.overtimePayMultiplier)
-        : "custom",
-  );
-  let customOpen = $state(false);
-  let customText = $state("1.2");
+  /** A half-hour step, wrapping round midnight. */
+  function step(key: "startTime" | "endTime", delta: number) {
+    const [h, m] = s[key].split(":").map(Number);
+    const total = (((h * 60 + m + delta) % 1440) + 1440) % 1440;
+    settings.set(key, `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`);
+  }
 
   async function setReminder(on: boolean) {
     settings.set("reminder", on);
@@ -40,50 +34,33 @@
     if (on) await requestNotificationPermission();
   }
 
-  function chooseOvertime(value: string) {
-    if (value === "custom") {
-      customOpen = true;
-      const n = Number(customText);
-      settings.set("overtimePayMultiplier", Number.isFinite(n) && n >= 0.5 && n <= 5 ? Math.round(n * 10) / 10 : 1.2);
-      return;
-    }
-    customOpen = false;
-    settings.set("overtimePayMultiplier", value === "unpaid" ? 0 : Number(value));
-  }
-
-  function commitCustom() {
-    const n = Number(customText.replace(",", "."));
-    // Classic: 0.5–5 in 0.1 steps; anything else falls back to the usual rate.
-    const valid = Number.isFinite(n) && n >= 0.5 && n <= 5 ? Math.round(n * 10) / 10 : 1;
-    settings.set("overtimePayMultiplier", valid);
-    customText = String(valid);
-  }
-
-  function chooseTheme(theme: Theme) {
-    settings.set("theme", theme);
-    if (theme === "auto") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = theme;
-  }
-
-  function chooseLanguage(next: string) {
-    try {
-      localStorage.setItem("i18nextLng", next);
-    } catch {}
-    goto(`/${next}/${mode === "full" ? "settings/" : ""}`);
-  }
 </script>
 
 <section>
   {#if mode === "full"}<h2>{strings.todaysShift}</h2>{/if}
+  <!-- Two time cards, as on iPhone: tap the time to pick it, or step by half an hour. -->
+  <div class="times">
+    {#each times as { key, label } (key)}
+      <div class="time-card">
+        <label class="time-pick">
+          <span class="time-label">{label}</span>
+          <span class="time-value" dir="ltr">{s[key]}</span>
+          <input
+            type="time"
+            required
+            value={s[key]}
+            onclick={(e) => e.currentTarget.showPicker?.()}
+            onchange={(e) => e.currentTarget.value && settings.set(key, e.currentTarget.value)}
+          />
+        </label>
+        <div class="stepper">
+          <button type="button" aria-label={`${label} ${minutes.format(-30)}`} onclick={() => step(key, -30)}>−</button>
+          <button type="button" aria-label={`${label} ${minutes.format(30)}`} onclick={() => step(key, 30)}>+</button>
+        </div>
+      </div>
+    {/each}
+  </div>
   <div class="list">
-    <label class="row">
-      <span>{strings.startTime}</span>
-      <input type="time" required value={s.startTime} onchange={(e) => e.currentTarget.value && settings.set("startTime", e.currentTarget.value)} />
-    </label>
-    <label class="row">
-      <span>{strings.endTime}</span>
-      <input type="time" required value={s.endTime} onchange={(e) => e.currentTarget.value && settings.set("endTime", e.currentTarget.value)} />
-    </label>
     <div class="row block">
       <Weekdays label={strings.workdaysLabel} {lang} bind:days={() => s.workdays, (d) => settings.set("workdays", d)} />
       {#if settings.loaded && isRestDayToday(s, nowMs)}<p class="hint">{strings.restDay}</p>{/if}
@@ -98,142 +75,112 @@
   </div>
 </section>
 
-{#if mode === "full"}
-  <section>
-    <h2>{strings.reminderAndPay}</h2>
-    <div class="list">
-      <div class="row"><Toggle label={strings.reminder} bind:checked={() => s.reminder, setReminder} /></div>
-      <div class="row"><Toggle label={strings.salarySettings} bind:checked={() => s.showSalary, (v) => settings.set("showSalary", v)} /></div>
-      {#if s.showSalary}
-        <div class="row">
-          <span id="salary-type">{strings.salaryType}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="salary-type">
-            {#each ["monthly", "daily"] as const as type (type)}
-              <button type="button" role="radio" aria-checked={s.salaryType === type} onclick={() => settings.set("salaryType", type)}>
-                {strings[type]}
-              </button>
-            {/each}
-          </div>
-        </div>
-        <label class="row">
-          <span>{strings.amount}</span>
-          <input
-            class="num"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder={amountFocused ? "0.00" : "****"}
-            value={amountFocused ? s.salaryAmount : ""}
-            onfocus={() => (amountFocused = true)}
-            onblur={() => (amountFocused = false)}
-            oninput={(e) => settings.set("salaryAmount", e.currentTarget.value)}
-          />
-        </label>
-        {#if s.salaryType === "monthly"}
-          <div class="row">
-            <Toggle
-              label={strings.dailySalaryBasisScheduledMonth}
-              bind:checked={() => s.dailySalaryBasis === "scheduledMonth", (v) => settings.set("dailySalaryBasis", v ? "scheduledMonth" : "fixed")}
-            />
-          </div>
-          {#if s.dailySalaryBasis === "scheduledMonth"}
-            <p class="hint">
-              {format(strings.scheduledMonthWorkdays, { count: scheduledWorkdaysThisMonth(s, nowMs) })} · {strings.dailySalaryBasisScheduledMonthNote}
-            </p>
-          {:else}
-            <label class="row">
-              <span>{strings.monthlyWorkingDays}</span>
-              <input
-                class="num"
-                type="number"
-                min="1"
-                max="31"
-                step="0.25"
-                placeholder="21.75"
-                value={s.monthlyWorkingDays}
-                oninput={(e) => settings.set("monthlyWorkingDays", e.currentTarget.value)}
-              />
-            </label>
-          {/if}
-        {/if}
-        <label class="row">
-          <span>{strings.overtimeDefaultRow}</span>
-          <select value={customOpen ? "custom" : overtimeChoice} onchange={(e) => chooseOvertime(e.currentTarget.value)}>
-            <option value="1">{strings.overtimeDefaultUsual}</option>
-            <option value="unpaid">{strings.overtimePayUnpaid}</option>
-            {#each OVERTIME_PAY_PRESETS.filter((p) => p !== 1) as preset (preset)}
-              <option value={String(preset)}>{multiplierFormat.format(preset)}×</option>
-            {/each}
-            <option value="custom">{strings.overtimeMultiplierCustom}</option>
-          </select>
-        </label>
-        {#if customOpen || overtimeChoice === "custom"}
-          <label class="row">
-            <span>{strings.overtimeMultiplierRow}</span>
-            <input
-              class="num"
-              type="number"
-              min="0.5"
-              max="5"
-              step="0.1"
-              bind:value={customText}
-              onblur={commitCustom}
-            />
-          </label>
-        {/if}
-        <p class="hint">{strings.overtimeDefaultNote}</p>
-      {/if}
-    </div>
-  </section>
-
-  <section>
-    <h2>{strings.appearanceSection}</h2>
-    <div class="list">
-      <div class="row">
-        <span id="theme-label">{strings.theme}</span>
-        <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
-          {#each ["light", "dark", "auto"] as const as theme (theme)}
-            <button type="button" role="radio" aria-checked={s.theme === theme} onclick={() => chooseTheme(theme)}>
-              {strings[theme]}
-            </button>
-          {/each}
-        </div>
-      </div>
-      <label class="row">
-        <span>{strings.languageRow}</span>
-        <select value={lang} onchange={(e) => chooseLanguage(e.currentTarget.value)}>
-          {#each locales as code (code)}
-            <option value={code}>{languageNames[code]}</option>
-          {/each}
-        </select>
-      </label>
-    </div>
-  </section>
-{/if}
-
 <style>
-  section + section {
-    margin-top: var(--space-5);
-  }
-
   h2 {
-    margin: 0 0 var(--space-1);
-    font-size: 0.75rem;
+    margin: 0 0 8px;
+    padding-inline: 4px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--muted);
   }
 
+  /* ── Time cards ─────────────────────────────────────── */
+
+  .times {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .time-card {
+    container-type: inline-size;
+    padding: 14px;
+    border: 2.5px solid var(--ink);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+  }
+
+  .time-pick {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+
+  .time-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .time-value {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-digits);
+    font-size: min(40px, 27cqi);
+    letter-spacing: -0.034em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The native picker sits over the time, unseen: a tap opens it. */
+
+  .time-pick input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .time-pick:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .stepper button {
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: scale 0.14s ease-out;
+  }
+
+  .stepper button:active {
+    scale: 0.97;
+  }
+
+  /* ── Grouped rows, on a card ───────────────────────── */
+
   .list {
-    border-top: 1px solid var(--divider);
+    padding: 0 16px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--card) 90%, transparent);
   }
 
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 48px;
-    border-bottom: 1px solid var(--divider);
+    gap: 16px;
+    min-height: 52px;
+  }
+
+  .row + .row {
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
   .row > :global(:first-child:not(fieldset):not(label)) {
@@ -258,14 +205,14 @@
   }
 
   .hint {
-    margin: var(--space-2) 0;
+    margin: 0;
+    padding: 10px 0;
     font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--muted);
   }
 
-  input,
-  select {
+  input {
     font: inherit;
     color: inherit;
     background: transparent;
@@ -275,48 +222,11 @@
     min-width: 0;
   }
 
-  select {
-    max-width: 55%;
-    cursor: pointer;
-  }
-
-  .num {
-    width: 9rem;
-    font-variant-numeric: tabular-nums;
-  }
-
   input:focus-visible,
-  select:focus-visible,
   .link:focus-visible,
-  .segmented button:focus-visible {
+  .stepper button:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
     border-radius: 6px;
-  }
-
-  .segmented {
-    display: inline-flex;
-    flex: none;
-    padding: 2px;
-    border-radius: 999px;
-    border: 1px solid var(--divider);
-  }
-
-  .segmented button {
-    min-height: 32px;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 0.875rem;
-    cursor: pointer;
-  }
-
-  .segmented button[aria-checked="true"] {
-    background: var(--water);
-    color: var(--ink-on-water);
-    font-weight: 600;
   }
 </style>
