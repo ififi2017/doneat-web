@@ -43,6 +43,28 @@ describe("worker", () => {
     expect(res.headers.get("Location")).toBe("/en/");
   });
 
+  it("serves Apple's association file for share links only, as JSON with no redirect", async () => {
+    const res = await worker.fetch(new Request("https://web.doneat.app/.well-known/apple-app-site-association"), {
+      ASSETS: assets,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/json");
+    expect(res.headers.get("Location")).toBeNull();
+    const body = await res.json();
+    expect(body.applinks.details).toEqual([
+      {
+        appIDs: ["3GSK5B9S3T.com.rainif.offworkcountdown.macappstore"],
+        components: [
+          { "/": "/share", comment: "A share link, before the language redirect" },
+          { "/": "/share/" },
+          { "/": "/*/share", comment: "The share landing in one language" },
+          { "/": "/*/share/" },
+        ],
+      },
+    ]);
+    expect(body.appclips).toEqual({ apps: ["3GSK5B9S3T.com.rainif.offworkcountdown.macappstore.Clip"] });
+  });
+
   it("serves every other path from the static files", async () => {
     const res = await worker.fetch(new Request("https://web.doneat.app/en/"), { ASSETS: assets });
     expect(await res.text()).toBe("asset");

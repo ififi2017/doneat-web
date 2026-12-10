@@ -1,5 +1,10 @@
 /** Links to DoneAt's other places. Nothing here carries pay or settings. */
 export const APP_STORE_URL = "https://apps.apple.com/app/id6802803318";
+/**
+ * Safari's Smart App Banner, on the share landing only: the app (App Store
+ * id) and its App Clip, which Safari shows as a card once the Clip is live.
+ */
+export const APPLE_ITUNES_APP = "app-id=6802803318, app-clip-bundle-id=com.rainif.offworkcountdown.macappstore.Clip, app-clip-display=card";
 export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.rainif.doneat";
 
 export type AppStoreCampaign = "web4" | "share-landing" | "share-reply" | "share-plan" | "share-group";
