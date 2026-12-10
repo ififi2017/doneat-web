@@ -163,3 +163,15 @@ test.describe("reduced motion", () => {
     expect(moving).toEqual([]);
   });
 });
+
+test("dark setup after hours: the header on the water takes the water's plum ink", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date("2026-12-09T22:58:00+08:00"));
+  await page.goto("/zh-TW/");
+  const plum = "rgb(43, 25, 53)";
+  await expect(page.locator(".setup h1")).toHaveCSS("color", plum);
+  await expect(page.locator(".setup-brand")).toHaveCSS("color", plum);
+  await expect(page.locator(".setup .studio")).toBeVisible();
+  await context.close();
+});

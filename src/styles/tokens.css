@@ -30,6 +30,8 @@
   --future: #a8979f;
   --rest: #cdb894;
   --control: var(--plum);
+  /* fi_niaR Studio's blue, from Classic's footer mark. */
+  --studio-accent: #2f6fdb;
   /* Text and lines drawn on the water are always plum. */
   --divider-on-water: color-mix(in srgb, var(--plum) 30%, transparent);
   --muted-on-water: color-mix(in srgb, var(--plum) 82%, transparent);
@@ -64,6 +66,7 @@
     --future: #7a6670;
     --rest: #8e7a99;
     --control: var(--orange);
+    --studio-accent: #7aa7ff;
     color-scheme: dark;
   }
 }
@@ -80,6 +83,7 @@
   --future: #7a6670;
   --rest: #8e7a99;
   --control: var(--orange);
+  --studio-accent: #7aa7ff;
   color-scheme: dark;
 }
 
