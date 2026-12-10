@@ -9,5 +9,14 @@
   "optional": "वैकल्पिक",
   "storedLocally": "आपकी शिफ़्ट और वेतन इसी ब्राउज़र में रहते हैं।",
   "removeOvertime": "ओवरटाइम हटाएँ",
-  "shareGroupFrom": "किसी ने सबकी छुट्टी का समय शेयर किया"
+  "shareGroupFrom": "किसी ने सबकी छुट्टी का समय शेयर किया",
+  "webAppLine": "iPhone पर काउंटडाउन लॉक स्क्रीन, Dynamic Island और Apple Watch पर भी दिखता है।",
+  "webClassic": "क्लासिक वर्शन",
+  "webBridgeTitle": "क्लासिक वर्शन से आई आपकी शिफ़्ट",
+  "webBridgeNotSet": "अभी सेट नहीं",
+  "webBridgePayNote": "आपकी सैलरी उसी ब्राउज़र में है जिसमें आप क्लासिक वर्शन इस्तेमाल करते हैं, वह साथ नहीं आई। आज की कमाई देखने के लिए उसे सेटिंग्स में भरें।",
+  "webBridgeHoursOnly": "सिर्फ़ समय साथ आया है। यहाँ की आपकी बाकी सेटिंग्स वैसी ही हैं।",
+  "webBridgeStart": "इसी शिफ़्ट से शुरू करें",
+  "webBridgeEdit": "पहले बदलें",
+  "webAppLineLink": "App Store"
 }

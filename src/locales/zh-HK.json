@@ -9,5 +9,14 @@
   "optional": "選填",
   "storedLocally": "班次同薪金只存喺呢個瀏覽器入面。",
   "removeOvertime": "取消加班",
-  "shareGroupFrom": "有人分享了大家的放工時間"
+  "shareGroupFrom": "有人分享了大家的放工時間",
+  "webAppLine": "喺 iPhone 上，鎖定畫面、動態島同 Apple Watch 都會一齊倒數。",
+  "webClassic": "經典版",
+  "webBridgeTitle": "由經典版帶過嚟嘅班次",
+  "webBridgeNotSet": "未設定",
+  "webBridgePayNote": "人工留咗喺經典版嗰個瀏覽器，冇帶過嚟。想睇今日已入袋，可以喺設定度填。",
+  "webBridgeHoursOnly": "只帶咗返工放工時間過嚟，呢度其他設定唔變。",
+  "webBridgeStart": "用呢個班次開始",
+  "webBridgeEdit": "整一整先",
+  "webAppLineLink": "App Store"
 }

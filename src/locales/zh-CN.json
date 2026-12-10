@@ -9,5 +9,14 @@
   "optional": "选填",
   "storedLocally": "班次和薪资只存在这个浏览器里。",
   "removeOvertime": "取消加班",
-  "shareGroupFrom": "有人分享了大家的下班时间"
+  "shareGroupFrom": "有人分享了大家的下班时间",
+  "webAppLine": "在 iPhone 上，锁定屏幕、灵动岛和 Apple Watch 也会一起倒计时。",
+  "webClassic": "经典版",
+  "webBridgeTitle": "从经典版带来的班次",
+  "webBridgeNotSet": "还没设置",
+  "webBridgePayNote": "薪资留在经典版那个浏览器里，没有带过来。想看今天已入袋，可以在设置里填写。",
+  "webBridgeHoursOnly": "只带来了上下班时间，这里原有的其他设置不变。",
+  "webBridgeStart": "用这个班次开始",
+  "webBridgeEdit": "先改一下",
+  "webAppLineLink": "App Store"
 }

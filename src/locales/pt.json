@@ -9,5 +9,14 @@
   "optional": "Opcional",
   "storedLocally": "Seu turno e salário ficam neste navegador.",
   "removeOvertime": "Remover hora extra",
-  "shareGroupFrom": "Alguém compartilhou a que horas cada um sai"
+  "shareGroupFrom": "Alguém compartilhou a que horas cada um sai",
+  "webAppLine": "No iPhone, a contagem regressiva também aparece na tela bloqueada, na Dynamic Island e no Apple Watch.",
+  "webClassic": "Clássica",
+  "webBridgeTitle": "Seu turno da versão Clássica",
+  "webBridgeNotSet": "Ainda não definido",
+  "webBridgePayNote": "Seu salário fica no navegador em que você usa a versão Clássica. Para ver quanto ganhou hoje, adicione-o em Ajustes.",
+  "webBridgeHoursOnly": "Só os horários vieram. Seus outros ajustes aqui continuam iguais.",
+  "webBridgeStart": "Começar com este turno",
+  "webBridgeEdit": "Ajustar antes",
+  "webAppLineLink": "App Store"
 }

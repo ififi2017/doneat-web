@@ -9,5 +9,14 @@
   "optional": "اختياري",
   "storedLocally": "تبقى ورديتك وراتبك في هذا المتصفح.",
   "removeOvertime": "إزالة العمل الإضافي",
-  "shareGroupFrom": "شارك أحدهم موعد انتهاء دوام الجميع"
+  "shareGroupFrom": "شارك أحدهم موعد انتهاء دوام الجميع",
+  "webAppLine": "على iPhone، يظهر العد التنازلي أيضًا على شاشة القفل وفي Dynamic Island وعلى Apple Watch.",
+  "webClassic": "النسخة الكلاسيكية",
+  "webBridgeTitle": "ورديتك من النسخة الكلاسيكية",
+  "webBridgeNotSet": "لم يُضبط بعد",
+  "webBridgePayNote": "يبقى راتبك في المتصفح الذي تستخدم فيه النسخة الكلاسيكية ولم يُنقل. لرؤية ما كسبته اليوم، أضفه في الإعدادات.",
+  "webBridgeHoursOnly": "نُقلت المواعيد فقط. تبقى إعداداتك الأخرى هنا كما هي.",
+  "webBridgeStart": "ابدأ بهذه الوردية",
+  "webBridgeEdit": "عدّل أولًا",
+  "webAppLineLink": "App Store"
 }

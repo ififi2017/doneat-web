@@ -9,5 +9,14 @@
   "optional": "Không bắt buộc",
   "storedLocally": "Ca làm và lương của bạn chỉ nằm trong trình duyệt này.",
   "removeOvertime": "Bỏ tăng ca",
-  "shareGroupFrom": "Ai đó đã chia sẻ giờ tan làm của mọi người"
+  "shareGroupFrom": "Ai đó đã chia sẻ giờ tan làm của mọi người",
+  "webAppLine": "Trên iPhone, đồng hồ đếm ngược còn hiện trên Màn hình khóa, Dynamic Island và Apple Watch.",
+  "webClassic": "Bản cổ điển",
+  "webBridgeTitle": "Ca làm mang sang từ bản cổ điển",
+  "webBridgeNotSet": "Chưa đặt",
+  "webBridgePayNote": "Lương vẫn nằm trong trình duyệt bạn dùng bản cổ điển, không được mang sang. Muốn xem thu nhập hôm nay, hãy nhập trong Cài đặt.",
+  "webBridgeHoursOnly": "Chỉ giờ làm được mang sang. Các cài đặt khác ở đây vẫn giữ nguyên.",
+  "webBridgeStart": "Bắt đầu với ca này",
+  "webBridgeEdit": "Chỉnh trước",
+  "webAppLineLink": "App Store"
 }

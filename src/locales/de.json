@@ -9,5 +9,14 @@
   "optional": "Optional",
   "storedLocally": "Schicht und Gehalt bleiben in diesem Browser.",
   "removeOvertime": "Überstunden entfernen",
-  "shareGroupFrom": "Jemand hat geteilt, wann alle Feierabend haben"
+  "shareGroupFrom": "Jemand hat geteilt, wann alle Feierabend haben",
+  "webAppLine": "Auf dem iPhone läuft der Countdown auch auf dem Sperrbildschirm, in der Dynamic Island und auf der Apple Watch.",
+  "webClassic": "Classic",
+  "webBridgeTitle": "Deine Schicht aus Classic",
+  "webBridgeNotSet": "Noch nicht festgelegt",
+  "webBridgePayNote": "Dein Gehalt bleibt im Browser, in dem du Classic nutzt. Um den heutigen Verdienst zu sehen, trag es in den Einstellungen ein.",
+  "webBridgeHoursOnly": "Nur die Uhrzeiten wurden übernommen. Deine übrigen Einstellungen hier bleiben, wie sie sind.",
+  "webBridgeStart": "Mit dieser Schicht starten",
+  "webBridgeEdit": "Erst anpassen",
+  "webAppLineLink": "App Store"
 }

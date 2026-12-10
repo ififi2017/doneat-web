@@ -9,5 +9,14 @@
   "optional": "선택",
   "storedLocally": "근무 시간과 급여는 이 브라우저에만 저장돼요.",
   "removeOvertime": "초과 근무 취소",
-  "shareGroupFrom": "누군가 모두의 퇴근 시간을 공유했어요"
+  "shareGroupFrom": "누군가 모두의 퇴근 시간을 공유했어요",
+  "webAppLine": "iPhone에서는 잠금 화면, Dynamic Island, Apple Watch에서도 함께 카운트다운돼요.",
+  "webClassic": "클래식 버전",
+  "webBridgeTitle": "클래식 버전에서 가져온 근무 시간",
+  "webBridgeNotSet": "아직 설정 안 함",
+  "webBridgePayNote": "급여는 클래식 버전을 쓰던 브라우저에 남아 있어 가져오지 않았어요. 오늘 번 돈을 보려면 설정에서 입력하세요.",
+  "webBridgeHoursOnly": "출퇴근 시간만 가져왔어요. 여기의 다른 설정은 그대로예요.",
+  "webBridgeStart": "이 근무 시간으로 시작",
+  "webBridgeEdit": "먼저 조정하기",
+  "webAppLineLink": "App Store"
 }

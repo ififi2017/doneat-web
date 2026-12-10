@@ -9,5 +9,14 @@
   "optional": "İsteğe bağlı",
   "storedLocally": "Vardiyan ve maaşın bu tarayıcıda kalır.",
   "removeOvertime": "Fazla mesaiyi kaldır",
-  "shareGroupFrom": "Biri herkesin paydos saatini paylaştı"
+  "shareGroupFrom": "Biri herkesin paydos saatini paylaştı",
+  "webAppLine": "iPhone'da geri sayım kilit ekranında, Dynamic Island'da ve Apple Watch'ta da görünür.",
+  "webClassic": "Klasik sürüm",
+  "webBridgeTitle": "Klasik sürümden gelen vardiyan",
+  "webBridgeNotSet": "Henüz ayarlanmadı",
+  "webBridgePayNote": "Maaşın, Klasik sürümü kullandığın tarayıcıda kaldı ve aktarılmadı. Bugünkü kazancını görmek için Ayarlar'dan ekleyebilirsin.",
+  "webBridgeHoursOnly": "Yalnızca saatler aktarıldı. Buradaki diğer ayarların aynı kalıyor.",
+  "webBridgeStart": "Bu vardiyayla başla",
+  "webBridgeEdit": "Önce düzenle",
+  "webAppLineLink": "App Store"
 }

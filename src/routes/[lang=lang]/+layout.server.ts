@@ -5,6 +5,18 @@ import type { LayoutServerLoad } from "./$types";
 
 /** Every string the app's pages use, picked per language at build time. */
 const KEYS = [
+  "webAppLine",
+  "webAppLineLink",
+  "webClassic",
+  "aboutSection",
+  "privacyPolicy",
+  "close",
+  "webBridgeTitle",
+  "webBridgeNotSet",
+  "webBridgePayNote",
+  "webBridgeHoursOnly",
+  "webBridgeStart",
+  "webBridgeEdit",
   // Classic, already translated in 19 languages.
   "landingTagline",
   "shareImageHeadline",

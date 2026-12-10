@@ -9,5 +9,14 @@
   "optional": "Opsional",
   "storedLocally": "Jadwal dan gajimu tetap di browser ini.",
   "removeOvertime": "Hapus lembur",
-  "shareGroupFrom": "Seseorang membagikan jam pulang semua orang"
+  "shareGroupFrom": "Seseorang membagikan jam pulang semua orang",
+  "webAppLine": "Di iPhone, hitung mundur juga tampil di Layar Terkunci, Dynamic Island, dan Apple Watch.",
+  "webClassic": "Versi klasik",
+  "webBridgeTitle": "Jadwal kerja dari versi klasik",
+  "webBridgeNotSet": "Belum diatur",
+  "webBridgePayNote": "Gajimu tetap di browser tempat kamu memakai versi klasik dan tidak ikut dibawa. Untuk melihat penghasilan hari ini, isi di Pengaturan.",
+  "webBridgeHoursOnly": "Hanya jamnya yang dibawa. Pengaturan lainmu di sini tidak berubah.",
+  "webBridgeStart": "Mulai dengan jadwal ini",
+  "webBridgeEdit": "Ubah dulu",
+  "webAppLineLink": "App Store"
 }

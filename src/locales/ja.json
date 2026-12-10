@@ -9,5 +9,14 @@
   "optional": "任意",
   "storedLocally": "シフトと給与はこのブラウザにだけ保存されます。",
   "removeOvertime": "残業を取り消す",
-  "shareGroupFrom": "みんなの退勤時間が共有されました"
+  "shareGroupFrom": "みんなの退勤時間が共有されました",
+  "webAppLine": "iPhone なら、ロック画面、Dynamic Island、Apple Watch でもカウントダウンが進みます。",
+  "webClassic": "クラシック版",
+  "webBridgeTitle": "クラシック版から引き継いだシフト",
+  "webBridgeNotSet": "未設定",
+  "webBridgePayNote": "給与はクラシック版を使っていたブラウザに残っていて、引き継がれていません。今日の稼ぎを見るには、設定で入力してください。",
+  "webBridgeHoursOnly": "引き継いだのは勤務時間だけです。ここでのほかの設定はそのままです。",
+  "webBridgeStart": "このシフトで始める",
+  "webBridgeEdit": "先に調整する",
+  "webAppLineLink": "App Store"
 }

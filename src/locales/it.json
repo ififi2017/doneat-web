@@ -9,5 +9,14 @@
   "optional": "Facoltativo",
   "storedLocally": "Orari e stipendio restano in questo browser.",
   "removeOvertime": "Rimuovi straordinario",
-  "shareGroupFrom": "Qualcuno ha condiviso a che ora stacca ognuno"
+  "shareGroupFrom": "Qualcuno ha condiviso a che ora stacca ognuno",
+  "webAppLine": "Su iPhone il conto alla rovescia compare anche sulla schermata di blocco, nella Dynamic Island e su Apple Watch.",
+  "webClassic": "Classica",
+  "webBridgeTitle": "Il tuo turno dalla versione Classica",
+  "webBridgeNotSet": "Non ancora impostato",
+  "webBridgePayNote": "Lo stipendio resta nel browser in cui usi la versione Classica. Per vedere quanto hai guadagnato oggi, inseriscilo nelle Impostazioni.",
+  "webBridgeHoursOnly": "Sono stati portati solo gli orari. Le altre impostazioni qui restano come sono.",
+  "webBridgeStart": "Inizia con questo turno",
+  "webBridgeEdit": "Prima modifica",
+  "webAppLineLink": "App Store"
 }
