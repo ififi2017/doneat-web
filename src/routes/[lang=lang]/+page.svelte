@@ -385,7 +385,7 @@
   let viewport = $state({ width: 0, height: 0 });
   /** Text boxes in inline terms: `start`/`end` from the leading edge, so RTL needs no branch. */
   type Box = { top: number; bottom: number; start: number; end: number };
-  let layout = $state({ barBottom: 0, countdownBottom: 0, actionsTop: 0, text: [] as Box[] });
+  let layout = $state({ barBottom: 0, barMid: 0, countdownBottom: 0, actionsTop: 0, text: [] as Box[] });
   function measure() {
     viewport = { width: window.innerWidth, height: window.innerHeight };
     const surface = surfaceCopy();
@@ -396,6 +396,7 @@
     const actions = box("[data-actions]");
     layout = {
       barBottom: bar?.bottom ?? 0,
+      barMid: bar ? (bar.top + bar.bottom) / 2 : 0,
       countdownBottom: digits?.bottom ?? 0,
       actionsTop: actions?.top ?? viewport.height,
       text: [...surface.querySelectorAll(".big .digits, .figure, .label, .caption, .row, .note")].map((el) => {
@@ -556,6 +557,7 @@
     class:drop={stage.celebrate === "drop"}
     class:spin-hands={stage.spin}
     class:word-exit={stage.wordExit}
+    class:pill-wet={lineY < layout.barMid}
     style:--line={`${(1 - shown.fill) * 100}%`}
     style:--over={`${shown.overflow * 100}%`}
     style:--fill-motion={motionVars(fillMotion)}
@@ -799,7 +801,9 @@
     z-index: 2;
     pointer-events: none;
     background: var(--water);
-    clip-path: inset(var(--line) 0 0 0);
+    /* Whole pixels: an edge mid-pixel blends the water into the row above it,
+       a faint line through whatever the level crosses. */
+    clip-path: inset(round(var(--line), 1px) 0 0 0);
     transition: clip-path var(--fill-motion);
     color: var(--ink-on-water);
     --muted: var(--muted-on-water);
@@ -812,12 +816,27 @@
     --mark-dot: var(--cream);
   }
 
+  /*
+   * The bar's pill is one piece: split at the level, its edge drew a line
+   * through the time. It takes the water's colours once its middle is under
+   * the water, and the ground's until then, in both copies.
+   */
+  .screen.pill-wet .now.surface {
+    --pill-bg: var(--plum);
+    --pill-fg: var(--cream);
+  }
+
+  .screen:not(.pill-wet) .now.fill {
+    --pill-bg: var(--ink);
+    --pill-fg: var(--ground);
+  }
+
   /* Overtime: a hard-edged block pressing down from the top. */
   .now.overflow {
     z-index: 3;
     pointer-events: none;
     background: var(--overflow);
-    clip-path: inset(0 0 calc(100% - var(--over)) 0);
+    clip-path: inset(0 0 round(calc(100% - var(--over)), 1px) 0);
     transition: clip-path var(--over-motion);
     color: var(--ink-on-overflow);
     --muted: var(--muted-on-overflow);
