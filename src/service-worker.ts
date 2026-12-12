@@ -54,7 +54,9 @@ sw.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request, { ignoreSearch: true });
+      // The precache contains only same-origin static files. Match the same URL
+      // keys as addAll, even when a module request adds an Origin header.
+      const cached = await cache.match(request.url, { ignoreSearch: true });
       if (cached) return cached;
       try {
         return await fetch(request);
