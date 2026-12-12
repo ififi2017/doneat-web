@@ -89,38 +89,46 @@ async function documentTimer(api: DocumentPiP, ended: () => void): Promise<Float
 type VideoSource = { video: HTMLVideoElement; paint: (frame: Frame) => void };
 
 function videoSource(): VideoSource {
+  // Safari opens a square box at its small 216 × 216 default, so the timer is
+  // drawn square at 2× (sharp on Retina): water rises from the bottom, as on Now.
+  const size = 432;
   const canvas = document.createElement("canvas");
-  // 2× the timer's 324 × 112, sharp on Retina; the drawing keeps its 972 × 336 layout, scaled.
-  canvas.width = 648;
-  canvas.height = 224;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   const rtl = document.dir === "rtl";
   const paint = ({ label, clock, percent, overtime }: Frame) => {
-    ctx.setTransform(648 / 972, 0, 0, 648 / 972, 0, 0);
+    const level = size * (1 - Math.min(1, percent / 100));
     ctx.fillStyle = "#fff1d8";
-    ctx.fillRect(0, 0, 972, 336);
+    ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = overtime ? "#2b1935" : "#f97316";
-    const width = 972 * Math.min(1, percent / 100);
-    ctx.fillRect(rtl ? 972 - width : 0, 0, width, 336);
-    ctx.fillStyle = overtime ? "#fff1d8" : "#2b1935";
-    ctx.direction = rtl ? "rtl" : "ltr";
-    ctx.textAlign = "start";
-    ctx.font = "650 44px system-ui";
-    ctx.fillText(label, rtl ? 914 : 58, 84, 680);
-    ctx.textAlign = "end";
-    ctx.fillText(percent + "%", rtl ? 58 : 914, 84);
-    ctx.direction = "ltr";
-    ctx.textAlign = "center";
-    ctx.font = '150px "DoneAt Digits", system-ui';
-    ctx.fillText(clock, 486, 263, 866);
+    ctx.fillRect(0, level, size, size - level);
+    // Text is drawn once in the ground's ink, then again clipped to the water in its ink.
+    const text = (ink: string) => {
+      ctx.fillStyle = ink;
+      ctx.textAlign = "center";
+      ctx.direction = rtl ? "rtl" : "ltr";
+      ctx.font = "600 26px system-ui";
+      ctx.fillText(label, size / 2, 78, 380);
+      ctx.direction = "ltr";
+      ctx.font = '88px "DoneAt Digits", system-ui';
+      ctx.fillText(clock, size / 2, 248, 376);
+      ctx.font = "600 30px system-ui";
+      ctx.fillText(percent + "%", size / 2, 350);
+    };
+    text("#2b1935");
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, level, size, size - level);
+    ctx.clip();
+    text(overtime ? "#fff1d8" : "#2b1935");
+    ctx.restore();
   };
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
   video.setAttribute("aria-hidden", "true");
-  // Safari takes the window's shape (not its size) from this box, so it is the
-  // timer's own, kept invisible; a 1 px box opened a square, letterboxed window.
-  video.style.cssText = "position:fixed;left:0;bottom:0;width:324px;height:112px;opacity:0;pointer-events:none;z-index:-1";
+  // Safari takes the window's shape from this box: square, kept invisible.
+  video.style.cssText = "position:fixed;inset:0;width:1px;height:1px;opacity:0;pointer-events:none";
   video.srcObject = canvas.captureStream(2);
   document.body.append(video);
   return { video, paint };
