@@ -1,3 +1,5 @@
+import { prefersReducedMotion as reducedMotion } from "svelte/motion";
+
 /**
  * The Fill motion table: the durations and curves DoneAt 4.0 uses on iPhone,
  * restated for the web. Times are in seconds; curves are CSS cubic-béziers.
@@ -47,5 +49,5 @@ export function pourTimeAt(fraction: number): number {
 }
 
 export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reducedMotion.current;
 }

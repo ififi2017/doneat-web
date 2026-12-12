@@ -97,6 +97,54 @@ test("the last second goes to full without resetting the water", async ({ page }
   await expect(page.getByRole("slider")).toHaveCount(0);
 });
 
+test.describe("prerendered setup", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the HTML has no workday status from the build clock", async ({ page }) => {
+    for (const lang of ["en", "zh-TW"]) {
+      await page.goto(`/${lang}/`);
+      await expect(page.locator("main.setup.prerendered")).toBeVisible();
+      await expect(page.locator(".setup-tag")).toHaveCount(0);
+    }
+  });
+});
+
+test("setup shows the visitor's rest day after loading settings", async ({ page }) => {
+  await page.clock.setFixedTime(fixed(12, "15:42:00"));
+  await page.goto("/zh-TW/");
+  await expect(page.locator("main.setup:not(.prerendered) .setup-tag")).toHaveText("今天不上班");
+});
+
+test("replaying a full day refills the water from the launch line", async ({ page }) => {
+  await open(page, "18:04:00", 9, false);
+  const word = page.locator(".surface .word button");
+  const water = page.locator(".screen .layer.under");
+  const edge = () => water.evaluate(el => el.getBoundingClientRect().top);
+  const fill = page.locator("main.now.fill");
+  await expect(page.locator(".screen.spin-hands")).toBeVisible();
+  const fullClip = await fill.evaluate(el => getComputedStyle(el).clipPath);
+  expect(await edge()).toBeLessThan(1);
+
+  await word.click();
+  await expect.poll(edge, { intervals: [30, 60, 100], timeout: 2000 }).toBeGreaterThan(page.viewportSize()!.height * .75);
+  await expect(fill).not.toHaveCSS("clip-path", fullClip);
+  await expect.poll(edge).toBeLessThan(1);
+  await expect(fill).toHaveCSS("clip-path", fullClip);
+  await expect(word).toHaveText("滿格");
+});
+
+test("the full-day replay control follows motion preferences without a reload", async ({ page }) => {
+  await open(page, "18:04:00");
+  const word = page.locator(".surface .word");
+  await expect(word).toHaveText("滿格");
+  await expect(word.getByRole("button")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(word.getByRole("button")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(word.getByRole("button")).toHaveCount(0);
+  await expect(word.locator(".stop")).toBeVisible();
+});
+
 test("setup previews the same lunch-adjusted level and hands it to the timer", async ({ page }) => {
   await page.clock.setFixedTime(fixed(9, "15:42:00"));
   await page.goto("/zh-TW/");
@@ -288,12 +336,13 @@ test.describe("mobile timer details", () => {
     await expect(focus).not.toHaveClass(/explain/);
   });
 
-  test("full mode keeps replay separate from focus and offers stats in landscape", async ({ page }) => {
+  test("full mode keeps focus and stats available with reduced motion in landscape", async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 320 });
     await open(page, "18:04:00");
     const focus = page.locator(".surface .focus-trigger");
     await expect(focus).toHaveClass(/explain/);
-    await expect(page.locator(".surface .word button")).toBeVisible();
+    await expect(page.locator(".surface .word")).toHaveText("滿格");
+    await expect(page.locator(".surface .word button")).toHaveCount(0);
     await focus.tap();
     await expect(page.locator(".screen.immersive")).toBeVisible();
     const box = (await page.locator(".surface .full").boundingBox())!;

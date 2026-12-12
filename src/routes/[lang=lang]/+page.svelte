@@ -354,6 +354,7 @@
   let timers: number[] = [];
   /** The launch screen's water line: every first pour starts here. */
   const LAUNCH_LINE = 22;
+  const launchFill = (fill: number) => Math.min(LAUNCH_LINE / window.innerHeight, fill);
   const CELEBRATED_KEY = "doneatCelebrated";
 
   const later = (seconds: number, run: () => void) => timers.push(window.setTimeout(run, seconds * 1000));
@@ -453,7 +454,7 @@
       stage.landed = true;
       return;
     }
-    const start = Math.min(LAUNCH_LINE / window.innerHeight, fill);
+    const start = launchFill(fill);
     fillMotion = overflowMotion = STILL;
     shown = { fill: start, overflow: 0 };
     if (k === "done") return celebrate(start, !celebrated(), true);
@@ -467,6 +468,11 @@
     overflowMotion = { duration: 0.55, ease: EASE_OUT, delay: LEAD_IN + 0.4 };
     shown = { fill, overflow };
     later(LEAD_IN + duration, () => (stage.landed = true));
+  }
+
+  // Only a deliberate replay starts over. The live last second stays at the waterline.
+  function replay() {
+    if (stage.landed) void celebrate(launchFill(1), true, true);
   }
 
   /** The day fills to the top in one go; rows, the word and the dot follow. */
@@ -620,7 +626,12 @@
 
   // ── Setup: the water previews today with the hours being set ─────────────
   /** How full today would be now, with these hours (iOS onboarding's live preview). */
-  const setupDay = $derived((!schedule.setupComplete || sameTime) && schedule.startTime !== schedule.endTime ? scheduleAt(schedule, nowMs) : null);
+  // Keep the build machine's workday and water level out of the static HTML.
+  const setupDay = $derived(
+    settings.loaded && (!schedule.setupComplete || sameTime) && schedule.startTime !== schedule.endTime
+      ? scheduleAt(schedule, nowMs)
+      : null,
+  );
   const setupPreview = $derived(setupDay && !setupDay.rest ? previewAt(setupDay.shift, schedule, nowMs) : null);
   const setupLevel = $derived(setupPreview?.fill ?? 0);
   /** The launch screen's band stays even when nothing has started. */
@@ -629,9 +640,9 @@
     return 1 - (band + (1 - band) * setupLevel);
   });
   const setupTag = $derived(
-    setupDay?.rest ? strings.restDay : settings.loaded
-      ? `${format(strings.widgetFillNow, { time: timeOfDay(data.lang, nowMs) })} · ${Math.floor(setupLevel * 100)}%`
-      : null,
+    !settings.loaded ? null
+      : setupDay?.rest ? strings.restDay
+      : `${format(strings.widgetFillNow, { time: timeOfDay(data.lang, nowMs) })} · ${Math.floor(setupLevel * 100)}%`,
   );
   let setupFoot = $state<HTMLElement>();
   let setupBrand = $state<HTMLElement>();
@@ -771,7 +782,7 @@
           onToggleEarnings={() => settings.set("hideEarnings", !settings.value.hideEarnings)}
           onOvertime={openOvertime}
           onShare={openShare}
-          onReplay={() => celebrate(1, true, false)}
+          onReplay={prefersReducedMotion() ? undefined : replay}
         />
       </main>
     {/each}

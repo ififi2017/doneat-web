@@ -32,7 +32,7 @@
     onToggleEarnings,
     onOvertime,
     onShare,
-    onReplay = () => {},
+    onReplay,
     copy = false,
   }: {
     state: NowState;
@@ -188,7 +188,12 @@
 {:else if view && state.kind === "done"}
   <section class="full" style:--em={fullWidth}>
     <h1 class="word" data-arrive="word">
-      <button type="button" tabindex={tab} onclick={onReplay}>{strings.widgetFillFull}<span class="stop"></span></button>
+      {#snippet fullLabel()}{strings.widgetFillFull}<span class="stop"></span>{/snippet}
+      {#if onReplay}
+        <button type="button" tabindex={tab} onclick={onReplay}>{@render fullLabel()}</button>
+      {:else}
+        {@render fullLabel()}
+      {/if}
     </h1>
     <div class="headline" data-arrive="word">
       <p class="subtitle">{strings.offWorkToday}</p>
