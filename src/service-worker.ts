@@ -2,13 +2,18 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import { build, files, prerendered, version } from "$service-worker";
+import { isEntryPath, localizedEntry } from "./lib/entry";
 
-// Offline-first shell: everything the build produced is cached on install,
-// so an installed app keeps counting without a network. Nothing is sent
-// anywhere; there is no server data to sync.
+// Cache the language pages, but not their redirects. cache.addAll follows a
+// redirect and stores its final response under the original key. A navigation
+// with redirect mode "manual" cannot accept that response from respondWith.
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `doneat-web-${version}`;
-const ASSETS = [...build, ...files.filter((f) => f !== "/_headers"), ...prerendered];
+const ASSETS = [
+  ...build,
+  ...files.filter((f) => f !== "/_headers"),
+  ...prerendered.filter((path) => !isEntryPath(path)),
+];
 
 sw.addEventListener("install", (event) => {
   event.waitUntil(
@@ -34,10 +39,24 @@ sw.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== sw.location.origin) return;
 
+  // Bypass even a previously cached redirect. Offline, redirect the browser
+  // to a cached language page so its address and routing still agree.
+  if (isEntryPath(url.pathname)) {
+    if (request.mode === "navigate") {
+      event.respondWith(fetch(request).catch(() => {
+        const path = localizedEntry(url, sw.navigator.languages.join(","));
+        return Response.redirect(new URL(path, url), 302);
+      }));
+    }
+    return;
+  }
+
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request, { ignoreSearch: url.pathname !== "/" });
+      // The precache contains only same-origin static files. Match the same URL
+      // keys as addAll, even when a module request adds an Origin header.
+      const cached = await cache.match(request.url, { ignoreSearch: true });
       if (cached) return cached;
       try {
         return await fetch(request);
