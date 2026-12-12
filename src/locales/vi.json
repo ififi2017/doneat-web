@@ -1,4 +1,11 @@
 {
+  "webNow": "Bây giờ",
+  "webPreview": "Xem trước",
+  "webDrag": "Kéo chấm lên xuống để xem giờ",
+  "webMiniUnavailable": "Trình duyệt này không thể mở bộ đếm ngược nổi.",
+  "webFocus": "Chế độ tập trung",
+  "webNext": "Tiếp theo",
+  "webStartHere": "Bắt đầu ngay",
   "setupTitle": "Bạn bắt đầu và kết thúc công việc lúc mấy giờ?",
   "setupNote": "Đặt một lần là bắt đầu đếm ngược. Mọi dữ liệu chỉ nằm trong trình duyệt này.",
   "todayFull": "Hôm nay đã đầy {{percent}}%",

@@ -1,4 +1,5 @@
 import {
+  getActiveBreakEndAtMs,
   DEFAULT_MONTHLY_WORKING_DAYS,
   calculateTimelinePayRatio,
   calculateTimelineProgress,
@@ -32,8 +33,7 @@ import type { Settings } from "./settings";
  * Every number the countdown shows, derived from settings, the shift and the
  * time exactly the way the classic Web app does it (classic
  * `components/off-work-countdown.tsx`: `handleStart`, `updateCountdown`,
- * `getDailySalary`, `summaryRows`). Web shifts are a single segment: no
- * lunch break, no micro-breaks, local time zone.
+ * `getDailySalary`, `summaryRows`). The optional break is a gap between work segments, in local time.
  */
 
 export type StartResult =
@@ -41,12 +41,18 @@ export type StartResult =
   | { kind: "before"; startAtMs: number }
   | { kind: "running"; shift: ShiftTimeline; reminderAlreadyDue: boolean };
 
+type Hours = Pick<Settings, "startTime" | "endTime"> & Partial<Pick<Settings, "lunch" | "lunchStart" | "lunchMinutes">>;
+
+export function plannedShift(s: Hours, nowMs: number) {
+  return buildWebCountdownStartShift(s.startTime, s.endTime, new Date(nowMs), s.lunch
+    ? { breakStartTime: s.lunchStart, breakDurationMinutes: s.lunchMinutes }
+    : {});
+}
+
 /** Classic `handleStart`: same start and end is refused; a later start waits. */
-export function startShift(settings: Pick<Settings, "startTime" | "endTime">, nowMs: number): StartResult {
+export function startShift(settings: Hours, nowMs: number): StartResult {
   if (settings.startTime === settings.endTime) return { kind: "sameTime" };
-  const shift = buildWebCountdownStartShift(settings.startTime, settings.endTime, new Date(nowMs), {
-    extendedSchedule: undefined,
-  });
+  const shift = plannedShift(settings, nowMs);
   const startAtMs = getShiftStartAtMs(shift);
   if (startAtMs > nowMs) return { kind: "before", startAtMs };
   // A run that begins inside the last 15 minutes counts as already reminded.
@@ -89,6 +95,7 @@ export function isRestDayToday(s: Settings, nowMs: number): boolean {
 
 export interface NowView {
   done: boolean;
+  breakEnd: number | null;
   remainingMs: number;
   /** Remaining time split with floor, as classic. */
   hours: number;
@@ -177,6 +184,7 @@ export function nowView(
 
   return {
     done,
+    breakEnd: getActiveBreakEndAtMs(shift, nowMs),
     remainingMs,
     hours,
     minutes,

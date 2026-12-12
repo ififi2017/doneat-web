@@ -1,4 +1,11 @@
 {
+  "webNow": "Şimdi",
+  "webPreview": "Önizleme",
+  "webDrag": "Saati önizlemek için noktayı sürükleyin",
+  "webMiniUnavailable": "Bu tarayıcı kayan zamanlayıcıyı açamıyor.",
+  "webFocus": "Odak görünümü",
+  "webNext": "Sırada",
+  "webStartHere": "Şimdi başla",
   "setupTitle": "İşe kaçta başlıyor, kaçta bitiriyorsun?",
   "setupNote": "Bir kez ayarla, geri sayım başlasın. Her şey bu tarayıcıda kalır.",
   "todayFull": "Bugün %{{percent}} doldu",

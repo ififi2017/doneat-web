@@ -39,7 +39,7 @@ export function percent(lang: string, progressText: string): string {
 export const HIDDEN = "****";
 
 /** A week or year row: days · hours · amount, with classic's Intl options. */
-export function periodRow(lang: string, data: PeriodSummary, hideEarnings: boolean): string {
+export function periodParts(lang: string, data: PeriodSummary, hideEarnings: boolean) {
   const parts = [
     numberFormat(lang, { style: "unit", unit: "day", unitDisplay: "short", maximumFractionDigits: 1 }).format(data.days),
     numberFormat(lang, { style: "unit", unit: "hour", unitDisplay: "short", maximumFractionDigits: 0 }).format(data.hours),
@@ -47,7 +47,11 @@ export function periodRow(lang: string, data: PeriodSummary, hideEarnings: boole
   if (data.earnings !== null) {
     parts.push(hideEarnings ? HIDDEN : numberFormat(lang, { maximumFractionDigits: 0 }).format(data.earnings));
   }
-  return parts.join(" · ");
+  return parts;
+}
+
+export function periodRow(lang: string, data: PeriodSummary, hideEarnings: boolean): string {
+  return periodParts(lang, data, hideEarnings).join(" · ");
 }
 
 /** Hours worked, for the done screen. */

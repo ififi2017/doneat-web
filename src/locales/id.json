@@ -1,4 +1,11 @@
 {
+  "webNow": "Sekarang",
+  "webPreview": "Pratinjau",
+  "webDrag": "Geser titik untuk melihat waktu lain",
+  "webMiniUnavailable": "Browser ini tidak dapat membuka penghitung waktu mengambang.",
+  "webFocus": "Mode imersif",
+  "webNext": "Berikutnya",
+  "webStartHere": "Mulai sekarang",
   "setupTitle": "Jam berapa kamu mulai dan selesai kerja?",
   "setupNote": "Atur sekali, hitung mundur langsung berjalan. Semua tetap di browser ini.",
   "todayFull": "Hari ini terisi {{percent}}%",

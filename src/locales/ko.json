@@ -1,4 +1,11 @@
 {
+  "webNow": "지금",
+  "webPreview": "미리보기",
+  "webDrag": "점을 위아래로 드래그해 시간을 미리 보세요",
+  "webMiniUnavailable": "이 브라우저에서는 플로팅 타이머를 열 수 없어요.",
+  "webFocus": "몰입 모드",
+  "webNext": "다음 일정",
+  "webStartHere": "지금 시작",
   "setupTitle": "몇 시에 출근하고 몇 시에 퇴근하나요?",
   "setupNote": "한 번 설정하면 카운트다운이 시작돼요. 데이터는 이 브라우저에만 저장돼요.",
   "todayFull": "오늘 채운 만큼 {{percent}}%",

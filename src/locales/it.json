@@ -1,4 +1,11 @@
 {
+  "webNow": "Ora",
+  "webPreview": "Anteprima",
+  "webDrag": "Trascina il punto per vedere un altro orario",
+  "webMiniUnavailable": "Questo browser non può aprire il timer mobile.",
+  "webFocus": "Modalità immersiva",
+  "webNext": "In arrivo",
+  "webStartHere": "Inizia ora",
   "setupTitle": "A che ora inizi e finisci?",
   "setupNote": "Impostalo una volta e il conto alla rovescia parte. Tutto resta in questo browser.",
   "todayFull": "Oggi pieno al {{percent}}%",

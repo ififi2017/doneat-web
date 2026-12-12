@@ -1,7 +1,12 @@
+<script module lang="ts">
+  // Kept only during client navigation, so returning from settings resumes the water.
+  let lastLevel: { fill: number; overflow: number } | null = null;
+</script>
+
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
   import { startSecondTick } from "@/lib/second-tick";
-  import { getShiftEndAtMs, getShiftStartAtMs } from "@/lib/countdown";
+  import { getShiftEndAtMs, getShiftStartAtMs, getPlannedShiftDurationMs, extendShiftWithOvertime } from "@/lib/countdown";
   import type { ShiftTimeline } from "@/lib/countdown";
   import NowContent, { type NowState } from "$lib/components/NowContent.svelte";
   import Footer from "$lib/components/Footer.svelte";
@@ -9,8 +14,11 @@
   import BrandMark from "$lib/components/BrandMark.svelte";
   import Water from "$lib/components/Water.svelte";
   import { startDevClock } from "$lib/dev-clock";
-  import { nowView, reminderDue, startShift } from "$lib/countdown-view";
-  import { durationClock, timeOfDay } from "$lib/format";
+  import { clockValue, nextWorkday, previewAt, scheduleAt } from "$lib/day";
+  import WaterBall from "$lib/components/WaterBall.svelte";
+  import { nowView, reminderDue } from "$lib/countdown-view";
+  import Digits from "$lib/components/Digits.svelte";
+  import { durationClock, timeOfDay, today } from "$lib/format";
   import { format } from "$lib/i18n";
   import type { OvertimeDraft } from "$lib/overtime";
   import { withoutOvertime } from "@/lib/overtime-sheet-plan";
@@ -51,6 +59,22 @@
 
   let nowMs = $state(Date.now());
   let shift = $state<ShiftTimeline | null>(null);
+  let rest = $state(false);
+  let manual = $state(false);
+  let plan = $state<ShiftTimeline | null>(null);
+  let mode = $state<"now" | "focus">("now");
+  let OverviewSheet = $state<typeof import("$lib/components/OverviewSheet.svelte").default | null>(null);
+  let overviewOpen = $state(false);
+  let panel = $state<"day" | "stats">("day");
+  let focusHint = $state(false);
+  let mini = $state<typeof import("$lib/mini-timer.svelte").miniTimer | null>(null);
+  let Desktop = $state<typeof import("$lib/components/Desktop.svelte").default | null>(null);
+  let previewTime = $state<number | null>(null);
+  let rebounding = $state(false);
+  const preview = $derived(shift && previewTime !== null ? previewAt(shift, settings.value, previewTime) : null);
+  const schedule = $derived(settings.value);
+  const calendarDay = $derived(new Date(nowMs).toDateString());
+  let day = "";
   let startAtMs = $state<number | null>(null);
   let sameTime = $state(false);
   let reminderFired = false;
@@ -111,6 +135,7 @@
     };
     window.addEventListener("storage", onStorage);
     return () => {
+      if (entered) lastLevel = { ...shown };
       window.removeEventListener("storage", onStorage);
       stopTick();
       stopVisibility();
@@ -126,31 +151,47 @@
   }
 
   function applyStart(at: number) {
-    const result = startShift(settings.value, at);
-    sameTime = result.kind === "sameTime";
-    if (result.kind === "running") {
-      // Classic restores today's overtime for the same hours until it expires.
-      const session = readWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY, at, {
-        start: settings.value.startTime,
-        end: settings.value.endTime,
-      });
-      const next = session?.shift ?? result.shift;
-      if (!shift || getShiftStartAtMs(shift) !== getShiftStartAtMs(next) || shift.overtimeEndAtMs !== next.overtimeEndAtMs) {
-        reminderFired = isWithinWebReminderLead(getShiftEndAtMs(next), at);
-      }
-      shift = next;
-      sessionMultiplier = session ? (session.payMultiplier ?? null) : null;
-      startAtMs = null;
-    } else {
-      shift = null;
-      startAtMs = result.kind === "before" ? result.startAtMs : null;
+    day = new Date(at).toDateString();
+    const s = settings.value;
+    sameTime = s.startTime === s.endTime;
+    previewTime = null;
+    const session = readWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY, at, {
+      start: s.startTime, end: s.endTime,
+    });
+    const resolved = scheduleAt(s, at);
+    plan = resolved.shift;
+    manual = resolved.manual;
+    rest = resolved.rest;
+    let next = plan;
+    const saved = session?.shift;
+    if (saved?.overtimeEndAtMs && getShiftStartAtMs(saved) === getShiftStartAtMs(plan) &&
+        saved.plannedEndAtMs === plan.plannedEndAtMs) {
+      // Reapply overtime to the current break schedule, not yesterday's settings.
+      const last = saved.segments[saved.segments.length - 1];
+      next = extendShiftWithOvertime(plan, saved.overtimeEndAtMs, last.startAtMs);
+    } else if (saved?.overtimeEndAtMs && at < saved.overtimeEndAtMs && at >= saved.plannedEndAtMs &&
+               clockValue(getShiftStartAtMs(saved)) === s.startTime) {
+      next = saved;
+      rest = false;
     }
+    const start = getShiftStartAtMs(next);
+    if (sameTime || rest || start > at) {
+      shift = null;
+      startAtMs = sameTime || rest ? null : start;
+      mode = "now";
+      return;
+    }
+    if (!shift || getShiftStartAtMs(shift) !== start || shift.overtimeEndAtMs !== next.overtimeEndAtMs) {
+      reminderFired = isWithinWebReminderLead(getShiftEndAtMs(next), at);
+    }
+    shift = next;
+    sessionMultiplier = next.overtimeEndAtMs ? session?.payMultiplier ?? null : null;
   }
 
-  // Start (or restart) when settings load or the hours change, including from another tab.
-  const hours = $derived(
-    settings.loaded && settings.value.setupComplete ? `${settings.value.startTime}-${settings.value.endTime}` : null,
-  );
+  const hours = $derived(settings.loaded && schedule.setupComplete ? [
+    schedule.startTime, schedule.endTime, schedule.workdays, schedule.manualStart,
+    schedule.lunch, schedule.lunchStart, schedule.lunchMinutes,
+  ].join("/") : null);
   $effect(() => {
     if (hours !== null) restart(Date.now());
   });
@@ -200,10 +241,11 @@
   $effect(() => {
     const at = nowMs;
     if (!settings.loaded || !settings.value.setupComplete) return;
-    if (startAtMs !== null && at >= startAtMs) restart(at);
-    else if (view?.done) {
-      const next = startShift(settings.value, at);
-      if (next.kind !== "running" || getShiftStartAtMs(next.shift) !== getShiftStartAtMs(shift!)) restart(at);
+    if (calendarDay !== day || (startAtMs !== null && at >= startAtMs)) restart(at);
+    else if (view?.done || rest) {
+      const next = scheduleAt(settings.value, at);
+      if (next.rest !== rest || next.manual !== manual || !plan ||
+          getShiftStartAtMs(next.shift) !== getShiftStartAtMs(plan)) restart(at);
     } else if (shift && reminderDue(settings.value, shift, at, reminderFired)) {
       reminderFired = true;
       void showNotification(strings.offWorkReminder, strings.fifteenMinutesLeft);
@@ -211,12 +253,85 @@
   });
 
   const nowState = $derived<NowState | null>(
-    view
+    rest ? { kind: "rest", next: nextWorkday(settings.value, nowMs) }
+    : view
       ? { kind: view.done ? "done" : "running", view }
       : startAtMs !== null
         ? { kind: "before", startAtMs, untilMs: startAtMs - nowMs }
         : null,
   );
+  const paused = $derived(view?.breakEnd && shift && nowMs < shift.plannedEndAtMs ? view.breakEnd : null);
+  const timer = $derived(view?.done ? strings.widgetFillFull : rest ? strings.restDay
+    : paused ? durationClock(paused - nowMs + 999)
+    : view ? durationClock(view.remainingMs + 999)
+    : startAtMs ? durationClock(startAtMs - nowMs + 999) : "");
+  async function openOverview(which: typeof panel) {
+    OverviewSheet ??= (await import("$lib/components/OverviewSheet.svelte")).default;
+    if (wide || mode !== "now" || (which === "stats" && !view)) return;
+    panel = which;
+    overviewOpen = true;
+  }
+
+  $effect(() => {
+    if (wide || (!view && panel === "stats")) overviewOpen = false;
+  });
+
+  // Expand the mobile focus icon once, after the entry motion has landed.
+  let offeredFocus = false;
+  $effect(() => {
+    if (offeredFocus || !stage.landed || !view || !viewport.width || wide || mode !== "now") return;
+    offeredFocus = true;
+    try {
+      if (localStorage.getItem("doneatFocusHint")) return;
+      localStorage.setItem("doneatFocusHint", "1");
+    } catch {
+      // The hint is still shown once in memory.
+    }
+    focusHint = true;
+    later(5, () => focusHint = false);
+  });
+
+  async function setMode(next: typeof mode) {
+    focusHint = false;
+    previewTime = null;
+    const target = mode === next ? "now" : next;
+    if (mode === target) return;
+    const before = surfaceCopy()?.querySelector(".big .digits, .word button")?.getBoundingClientRect();
+    mode = target;
+    if (!before || prefersReducedMotion()) return;
+    await tick();
+    const after = surfaceCopy()?.querySelector(".big .digits, .word button")?.getBoundingClientRect();
+    if (!after || !after.width) return;
+    // All three clipped ink layers follow the very same path.
+    const x = before.left - after.left + (before.width - after.width) / 2;
+    const y = before.top - after.top + (before.height - after.height) / 2;
+    for (const el of document.querySelectorAll("main.now .clock, main.now .word button")) {
+      el.animate([
+        { transform: "translate(" + x + "px, " + y + "px) scale(" + before.width / after.width + ")" },
+        { transform: "none" },
+      ], { duration: 340, easing: EASE_OUT });
+    }
+  }
+  function shortcut(event: KeyboardEvent) {
+    if (!entered || event.ctrlKey || event.metaKey || event.altKey || shareOpen || overtimeOpen || bridgeOpen || overviewOpen) return;
+    if (event.key === "Escape" && previewTime === null && mode !== "now") void setMode("now");
+    if (!view || event.repeat) return;
+    if (event.key === "f") setMode("focus");
+    if (event.key === "m" && mini?.enabled) void mini.toggle();
+  }
+  $effect(() => {
+    if (plan && !mini && ("documentPictureInPicture" in window || document.pictureInPictureEnabled)) {
+      void import("$lib/mini-timer.svelte").then(m => mini = m.miniTimer);
+    }
+  });
+  $effect(() => {
+    if (mini && plan) mini.sync(shift, strings);
+  });
+  $effect(() => {
+    if (viewport.width >= 960 && !Desktop && kind) {
+      void import("$lib/components/Desktop.svelte").then(m => Desktop = m.default);
+    }
+  });
   // ── The water ──────────────────────────────────────────────────────────
   // What the page shows lags the rules by design: each change of level is
   // animated with the iOS motion for that kind of change.
@@ -239,11 +354,18 @@
   let timers: number[] = [];
   /** The launch screen's water line: every first pour starts here. */
   const LAUNCH_LINE = 22;
+  const launchFill = (fill: number) => Math.min(LAUNCH_LINE / window.innerHeight, fill);
   const CELEBRATED_KEY = "doneatCelebrated";
 
   const later = (seconds: number, run: () => void) => timers.push(window.setTimeout(run, seconds * 1000));
   const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-  const celebrated = () => view !== null && localStorage.getItem(CELEBRATED_KEY) === String(view.endAtMs);
+  function celebrated() {
+    try {
+      return view !== null && localStorage.getItem(CELEBRATED_KEY) === String(view.endAtMs);
+    } catch {
+      return false;
+    }
+  }
 
   $effect(() => {
     const fill = targetFill;
@@ -273,7 +395,7 @@
       return;
     }
     if (prev === "running" && k === "done" && !wasOvertime) {
-      void celebrate(0, !celebrated(), false);
+      void celebrate(shown.fill, !celebrated(), false);
       return;
     }
     if (overtime !== wasOvertime) {
@@ -307,18 +429,32 @@
   }
 
   function markCelebrated() {
-    if (view) localStorage.setItem(CELEBRATED_KEY, String(view.endAtMs));
+    try {
+      if (view) localStorage.setItem(CELEBRATED_KEY, String(view.endAtMs));
+    } catch {
+      // The animation can still finish when storage is disabled.
+    }
   }
 
   /** The first view: water pours from the launch line to now; the page arrives by position. */
   async function enter(fill: number, overflow: number, k: string) {
+    const resume = lastLevel;
+    lastLevel = null;
+    if (resume && !prefersReducedMotion()) {
+      shown = resume;
+      stage.landed = true;
+      await nextFrame();
+      fillMotion = overflowMotion = { duration: PHASE, ease: SMOOTH, delay: 0 };
+      shown = { fill: targetFill, overflow: targetOverflow };
+      return;
+    }
     if (prefersReducedMotion()) {
       shown = { fill, overflow };
-      stage.fadeIn = true;
+      stage.fadeIn = !resume;
       stage.landed = true;
       return;
     }
-    const start = Math.min(LAUNCH_LINE / window.innerHeight, fill);
+    const start = launchFill(fill);
     fillMotion = overflowMotion = STILL;
     shown = { fill: start, overflow: 0 };
     if (k === "done") return celebrate(start, !celebrated(), true);
@@ -334,15 +470,29 @@
     later(LEAD_IN + duration, () => (stage.landed = true));
   }
 
+  // Only a deliberate replay starts over. The live last second stays at the waterline.
+  function replay() {
+    if (stage.landed) void celebrate(launchFill(1), true, true);
+  }
+
   /** The day fills to the top in one go; rows, the word and the dot follow. */
   async function celebrate(start: number, fresh: boolean, cold: boolean) {
+    if (prefersReducedMotion()) return;
     stage.celebrate = "";
+    stage.landed = false;
     stage.spin = false;
     fillMotion = overflowMotion = STILL;
     shown = { fill: start, overflow: 0 };
     const lead = cold ? LEAD_IN : SURGE_LEAD_IN;
     const duration = fresh || !cold ? SURGE : pourDuration(1 - start);
     await tick();
+    const stop = surfaceCopy()?.querySelector(".stop")?.getBoundingClientRect();
+    if (stop) {
+      const root = surfaceCopy()!.parentElement!;
+      const x = document.dir === "rtl" ? viewport.width - ballX : ballX;
+      root.style.setProperty("--fly-x", (x - stop.left - stop.width / 2) + "px");
+      root.style.setProperty("--fly-y", (-stop.top - stop.height / 2 + 10) + "px");
+    }
     if (cold) reveal(start, 1, duration);
     await nextFrame();
     fillMotion = { duration, ease: POUR, delay: lead };
@@ -408,6 +558,10 @@
   }
   $effect(() => {
     void shownState?.kind;
+    void mode;
+    void paused;
+    void focusHint;
+    void nearClock;
     requestAnimationFrame(measure);
   });
   onMount(() => {
@@ -417,6 +571,7 @@
   });
 
   const inset = $derived(viewport.width >= 768 ? 48 : 20);
+  const wide = $derived(viewport.width >= 960 && mode === "now");
   const lineY = $derived((1 - targetFill) * viewport.height);
   /**
    * Late in the day the water reaches the bar. iOS stops it under the status
@@ -425,13 +580,15 @@
    * tag moves into the bar as a pill.
    */
   const late = $derived(kind === "running" && !inOvertime && targetFill > 0 && lineY < layout.barBottom + 22);
+  // Keep the drag handle clear of both the clock and its focus control.
+  const nearClock = $derived(kind === "running" && !inOvertime && !wide && lineY < layout.countdownBottom + 23);
   const percentText = $derived(view ? `${Math.floor(Math.min(view.progress, 100))}%` : "");
   const headerPill = $derived(
-    !view
+    !view || preview || mode !== "now"
       ? null
       : kind === "done"
         ? [timeOfDay(data.lang, view.endAtMs), "100%"]
-        : late
+        : late && !wide
           ? [timeOfDay(data.lang, nowMs), percentText]
           : null,
   );
@@ -441,54 +598,51 @@
     y + 15 < layout.actionsTop - 8 &&
     !layout.text.some((box) => box.bottom > y - 15 && box.top < y + 15 && box.end > viewport.width - inset - TAG_WIDTH);
   const tag = $derived(
-    kind === "running" && !inOvertime && !late && targetFill > 0 && lineY - 15 > layout.countdownBottom + 4 && tagFits(lineY)
+    kind === "running" && !inOvertime && !preview && mode === "now" && targetFill > 0 && (wide ? lineY > 90 && lineY < viewport.height * .4 - 18 : !late && lineY - 15 > layout.countdownBottom + 4 && tagFits(lineY))
       ? [timeOfDay(data.lang, nowMs), percentText]
       : null,
   );
   /** In overtime: past full, as a share of the planned day. */
   const overflowTag = $derived.by(() => {
     if (!inOvertime || !view || !shift) return null;
-    const planned = shift.plannedEndAtMs - getShiftStartAtMs(shift);
+    const planned = getPlannedShiftDurationMs(shift);
     const past = planned > 0 ? Math.floor((view.workedMs / planned) * 100) : 100;
     return tagFits(targetOverflow * viewport.height) ? [timeOfDay(data.lang, nowMs), `${past}%`] : null;
   });
   /** Where the line crosses text at the leading edge, the ball steps past it (from the inline start). */
   const ballX = $derived.by(() => {
-    const crossing = layout.text.filter((box) => box.top < lineY + 11 && box.bottom > lineY - 11 && box.start < inset + 22);
-    return crossing.length ? Math.max(...crossing.map((box) => box.end)) + 16 : inset;
+    if (wide) return Math.round(viewport.width * .65);
+    if (layout.actionsTop && lineY > layout.actionsTop - 26 && mode !== "focus") return viewport.width - inset - 11;
+    if (mode === "focus") return 23;
+    if (nearClock || late) return viewport.width - 23;
+    const crossing = layout.text.filter(box => box.top < lineY + 14 && box.bottom > lineY - 14 && box.start < inset + 30);
+    const x = crossing.length ? Math.max(...crossing.map(box => box.end)) + 22 : inset + 11;
+    return Math.min(x, viewport.width - (tag ? TAG_WIDTH + 36 : 23));
   });
-  const ball = $derived(
-    kind === "running" && !inOvertime && targetFill > 0 && !late && ballX + 22 < viewport.width - inset - (tag ? TAG_WIDTH : 0),
-  );
-  const swell = $derived(kind === "running" && !inOvertime && stage.landed);
+  const ball = $derived(kind === "running" && !inOvertime && !view?.overtime && stage.landed);
+  const swell = $derived(kind === "running" && !inOvertime && stage.landed && !paused && !preview);
   const finalMinute = $derived(!!view && !view.done && !inOvertime && view.remainingMs <= 60_000);
   const motionVars = (m: LevelMotion) => `${m.duration}s ${m.ease} ${m.delay}s`;
 
   // ── Setup: the water previews today with the hours being set ─────────────
   /** How full today would be now, with these hours (iOS onboarding's live preview). */
-  const setupLevel = $derived.by(() => {
-    const minutesOf = (t: string) => {
-      const [h, m] = t.split(":").map(Number);
-      return h * 60 + m;
-    };
-    const start = minutesOf(settings.value.startTime);
-    let end = minutesOf(settings.value.endTime);
-    if (end === start) return 0;
-    if (end < start) end += 1440;
-    const at = new Date(nowMs);
-    let now = at.getHours() * 60 + at.getMinutes() + at.getSeconds() / 60;
-    if (now < start && now + 1440 < end) now += 1440;
-    return Math.min(1, Math.max(0, (now - start) / (end - start)));
-  });
+  // Keep the build machine's workday and water level out of the static HTML.
+  const setupDay = $derived(
+    settings.loaded && (!schedule.setupComplete || sameTime) && schedule.startTime !== schedule.endTime
+      ? scheduleAt(schedule, nowMs)
+      : null,
+  );
+  const setupPreview = $derived(setupDay && !setupDay.rest ? previewAt(setupDay.shift, schedule, nowMs) : null);
+  const setupLevel = $derived(setupPreview?.fill ?? 0);
   /** The launch screen's band stays even when nothing has started. */
   const setupLine = $derived.by(() => {
     const band = viewport.height ? LAUNCH_LINE / viewport.height : 0.03;
     return 1 - (band + (1 - band) * setupLevel);
   });
   const setupTag = $derived(
-    settings.loaded
-      ? `${format(strings.widgetFillNow, { time: timeOfDay(data.lang, nowMs) })} · ${Math.floor(setupLevel * 100)}%`
-      : null,
+    !settings.loaded ? null
+      : setupDay?.rest ? strings.restDay
+      : `${format(strings.widgetFillNow, { time: timeOfDay(data.lang, nowMs) })} · ${Math.floor(setupLevel * 100)}%`,
   );
   let setupFoot = $state<HTMLElement>();
   let setupBrand = $state<HTMLElement>();
@@ -519,13 +673,16 @@
   });
 
   async function begin() {
+    lastLevel = { fill: 1 - setupLine, overflow: 0 };
+    stage.fadeIn = true;
     settings.set("setupComplete", true);
     if (settings.value.reminder) await requestNotificationPermission();
   }
 </script>
 
+<svelte:window onkeydown={shortcut} />
 <svelte:head>
-  <title>DoneAt · {data.strings.landingTagline}</title>
+  <title>{timer ? timer + " · DoneAt" : "DoneAt · " + data.strings.landingTagline}</title>
   <meta name="description" content={data.strings.landingTagline} />
 </svelte:head>
 
@@ -533,9 +690,30 @@
   <!-- Prerendered with the defaults, so a first visit paints the form at once. -->
   <div class="setup-water" aria-hidden="true" style:--line={`${setupLine * 100}%`} style:--fill-motion="0.5s cubic-bezier(0.25, 0.1, 0.25, 1) 0.18s" style:--inset="20px">
     <div class="setup-body"></div>
-    <Water moving={setupLevel > 0 && setupLevel < 1} landed />
+    <Water moving={setupLevel > 0 && setupLevel < 1 && !setupPreview?.breakEnd} paused={!!setupPreview?.breakEnd} landed />
   </div>
   <main class="setup" class:prerendered={!settings.loaded}>
+    {#if settings.loaded && viewport.width >= 960 && setupDay}
+      <div class="sample" aria-hidden="true">
+        <p>{strings.webPreview} · {today(data.lang, nowMs)}</p>
+        {#if setupDay.rest}
+          {@const next = nextWorkday(schedule, nowMs)}
+          <strong>{strings.restDay}</strong>
+          {#if next}<p>{format(strings.widgetFillNextStart, { day: today(data.lang, next), time: clockValue(next) })}</p>{/if}
+        {:else if setupPreview}
+          {@const start = getShiftStartAtMs(setupDay.shift)}
+          {#if setupLevel === 1}
+            <strong>{strings.widgetFillFull}。</strong>
+          {:else}
+            <strong class="sample-clock"><Digits text={durationClock((setupPreview.breakEnd ? setupPreview.breakEnd - nowMs
+              : nowMs < start ? start - nowMs : setupPreview.remaining) + 999)} /></strong>
+          {/if}
+          <p>{setupPreview.breakEnd ? strings.lunchInProgress : nowMs < start
+            ? format(strings.shareTileBefore, { time: schedule.startTime })
+            : format(strings.widgetFillUntilOffAt, { time: schedule.endTime })}</p>
+        {/if}
+      </div>
+    {/if}
     <p class="setup-brand" class:on-water={headWet.brand} bind:this={setupBrand}>
       <BrandMark cut={brandCut} />
       DoneAt
@@ -559,21 +737,26 @@
 {:else if shownState}
   <div
     class="screen"
+    class:with-sidebar={!!Desktop && wide}
+    class:immersive={mode === "focus"}
+    class:previewing={!!preview}
     class:entering={stage.entering}
     class:fade-in={stage.fadeIn}
+    class:waiting={kind === "done" && !stage.landed && !stage.celebrate}
     class:celebrate={stage.celebrate !== ""}
     class:fresh={stage.celebrate === "fresh"}
     class:drop={stage.celebrate === "drop"}
     class:spin-hands={stage.spin}
     class:word-exit={stage.wordExit}
+    class:late
+    class:near-clock={nearClock}
     class:pill-wet={lineY < layout.barMid}
-    style:--line={`${(1 - shown.fill) * 100}%`}
+    style:--line={`${(1 - (preview?.fill ?? shown.fill)) * 100}%`}
     style:--over={`${shown.overflow * 100}%`}
-    style:--fill-motion={motionVars(fillMotion)}
+    style:--fill-motion={preview ? "0s" : rebounding ? ".56s cubic-bezier(.2,1.32,.32,1)" : motionVars(fillMotion)}
     style:--over-motion={motionVars(overflowMotion)}
     style:--inset={`${inset}px`}
   >
-    <Water moving={swell} final={finalMinute} {ball} {ballX} {tag} {overflowTag} landed={stage.landed} />
     {#each ["surface", "fill", "overflow"] as region (region)}
       {@const copy = region !== "surface"}
       <!-- The water's copies are seen, never read or clicked. -->
@@ -584,25 +767,52 @@
           lang={data.lang}
           {nowMs}
           {headerPill}
+          {manual}
+          {focusHint}
+          onOverview={viewport.width < 960 ? openOverview : undefined}
+          {preview}
+          {paused}
+          immersive={mode === "focus"}
+          onManual={() => settings.set("manualStart", manual ? 0 : Date.now())}
+          onFocus={() => setMode("focus")}
+          {mini}
           {copy}
           plannedEndAtMs={shift?.plannedEndAtMs ?? 0}
           hideEarnings={settings.value.hideEarnings}
           onToggleEarnings={() => settings.set("hideEarnings", !settings.value.hideEarnings)}
           onOvertime={openOvertime}
           onShare={openShare}
-          onReplay={() => celebrate(0, true, false)}
+          onReplay={prefersReducedMotion() ? undefined : replay}
         />
       </main>
     {/each}
+    <Water moving={swell} final={finalMinute} {tag}
+      onStats={!wide && view && mode === "now" ? () => openOverview("stats") : undefined} overflowTag={wide ? null : overflowTag} landed={stage.landed} paused={preview ? !!preview.breakEnd : !!paused} />
+    {#if Desktop && wide}
+      <Desktop {strings} lang={data.lang} {nowMs} shift={rest ? null : shift ?? plan}
+        workdays={schedule.workdays} {view} hideEarnings={schedule.hideEarnings} fill={targetFill} {preview} {setMode} {mini} />
+    {/if}
+    {#if mini?.unavailable}
+      <p class="pip-notice" role="status">{strings.webMiniUnavailable}</p>
+    {/if}
+    {#if ball && shift}
+      <WaterBall {strings} {shift} {preview} {ballX} fill={targetFill} bind:previewTime bind:rebounding />
+    {/if}
   </div>
+  {#if OverviewSheet}
+    <OverviewSheet bind:open={overviewOpen} {panel} {strings} lang={data.lang} {nowMs}
+      shift={rest ? null : shift ?? plan} next={nowState?.kind === "rest" ? nowState.next : null}
+      {view} workdays={schedule.workdays} hideEarnings={schedule.hideEarnings} />
+  {/if}
   {#if ShareSheet && view}
     <ShareSheet
       bind:open={shareOpen}
       {strings}
       rtl={document.documentElement.dir === "rtl"}
-      shift={{ start: settings.value.startTime, end: settings.value.endTime }}
+      shift={{ start: shift ? clockValue(getShiftStartAtMs(shift)) : schedule.startTime, end: clockValue(view.endAtMs) }}
       done={view.done}
-      countdown={durationClock(view.remainingMs)}
+      paused={!!paused}
+      countdown={timer}
       fill={view.fill}
     />
   {/if}
@@ -649,6 +859,31 @@
     max-width: 560px;
     margin: 0 auto;
     padding: max(env(safe-area-inset-top), 12px) 20px max(env(safe-area-inset-bottom), 16px);
+  }
+
+  @media (min-width: 960px) {
+    .setup { margin-inline-start: max(5vw, calc((100vw - 1280px) / 2)); width: min(46vw, 560px); }
+    .sample {
+      position: fixed;
+      top: 45%;
+      inset-inline-start: 54%;
+      width: min(42vw, 720px);
+      translate: 0 -50%;
+      font-weight: 600;
+      color: var(--plum);
+      background: color-mix(in srgb, var(--cream) 82%, transparent);
+      padding: clamp(24px, 3vw, 58px);
+      border: 1px solid #2b19352a;
+      border-radius: 32px;
+      backdrop-filter: blur(18px);
+    }
+    .sample p { margin: 0; }
+    .sample strong { display: block; font-size: min(5vw, 84px); margin: 24px 0 16px; line-height: 1.1; }
+    .sample .sample-clock { font-size: min(5.7vw, 98px); letter-spacing: -.034em; }
+    .setup .setup-tag { margin-top: 14px; }
+    .setup .primary { margin-top: 8px; }
+    .setup h1 { margin-top: 6px; font-size: 1.75rem; }
+    .setup .lead { margin-block: 6px 14px; }
   }
 
   /* The water behind setup: today, with the hours as they are set. */
@@ -786,9 +1021,33 @@
   .screen {
     position: fixed;
     inset: 0;
-    overflow: hidden;
+    overflow: clip;
   }
 
+  .screen { --side: clamp(196px, 17vw, 252px); }
+  @media (min-width: 960px) {
+    .screen:not(.immersive) .now {
+      padding-inline-start: calc(var(--side) + 12px + clamp(32px, 4vw, 84px));
+    }
+  }
+
+
+  .pip-notice {
+    position: absolute;
+    z-index: 7;
+    inset-inline-end: var(--inset);
+    bottom: 3vh;
+    max-width: min(82vw, 360px);
+    background: var(--ink);
+    color: var(--ground);
+    border-radius: 16px;
+    padding: 12px 18px;
+    font-size: .9375rem;
+    pointer-events: none;
+    animation: fade .16s ease-out;
+  }
+
+  .waiting :global([data-arrive]) { visibility: hidden; }
   .screen.fade-in {
     animation: fade 0.16s ease-out both;
   }
@@ -806,7 +1065,7 @@
     flex-direction: column;
     container-type: inline-size;
     padding: max(env(safe-area-inset-top), 8px) var(--inset) env(safe-area-inset-bottom);
-    overflow: hidden;
+    overflow: clip;
   }
 
   .now.surface {

@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { isRestDayToday } from "$lib/countdown-view";
+  import { isRestDayToday, plannedShift } from "$lib/countdown-view";
   import type { Strings } from "$lib/i18n";
   import { requestNotificationPermission } from "$lib/notify";
   import { settings } from "$lib/settings.svelte";
+  import Digits from "./Digits.svelte";
   import Toggle from "./Toggle.svelte";
   import Weekdays from "./Weekdays.svelte";
 
@@ -14,6 +15,13 @@
 
   const s = $derived(settings.value);
   const nowMs = Date.now();
+  let openingLunch = $state(false);
+  function setLunch(enabled: boolean) {
+    openingLunch = enabled;
+    settings.set("lunch", enabled);
+  }
+  const validBreak = $derived(!s.lunch || plannedShift(s, nowMs).segments.length > 1);
+  const length = $derived(new Intl.NumberFormat(lang, { style: "unit", unit: "minute" }));
 
   const times = $derived([
     { key: "startTime" as const, label: strings.startTime },
@@ -44,7 +52,7 @@
       <div class="time-card">
         <label class="time-pick">
           <span class="time-label">{label}</span>
-          <span class="time-value" dir="ltr">{s[key]}</span>
+          <span class="time-value" dir="ltr"><Digits text={s[key]} up /></span>
           <input
             type="time"
             required
@@ -54,8 +62,8 @@
           />
         </label>
         <div class="stepper">
-          <button type="button" aria-label={`${label} ${minutes.format(-30)}`} onclick={() => step(key, -30)}>−</button>
-          <button type="button" aria-label={`${label} ${minutes.format(30)}`} onclick={() => step(key, 30)}>+</button>
+          <button type="button" aria-label={`${label} ${minutes.format(-30)}`} onclick={() => step(key, -30)}>−30</button>
+          <button type="button" aria-label={`${label} ${minutes.format(30)}`} onclick={() => step(key, 30)}>+30</button>
         </div>
       </div>
     {/each}
@@ -65,6 +73,20 @@
       <Weekdays label={strings.workdaysLabel} {lang} bind:days={() => s.workdays, (d) => settings.set("workdays", d)} />
       {#if settings.loaded && isRestDayToday(s, nowMs)}<p class="hint">{strings.restDay}</p>{/if}
     </div>
+    <div class="row"><Toggle label={strings.lunchBreak} bind:checked={() => s.lunch, setLunch} /></div>
+    {#if s.lunch}
+      <div class="break-fields" class:opening={openingLunch}>
+        <label>{strings.lunchStartTime}
+          <input type="time" value={s.lunchStart} onchange={(e) => e.currentTarget.value && settings.set("lunchStart", e.currentTarget.value)} />
+        </label>
+        <label>{strings.lunchDuration}
+          <select value={s.lunchMinutes} onchange={(e) => settings.set("lunchMinutes", +e.currentTarget.value)}>
+            {#each [15, 30, 45, 60, 90, 120] as n}<option value={n}>{length.format(n)}</option>{/each}
+          </select>
+        </label>
+        <p class="hint" role="status">{validBreak ? (s.showSalary ? strings.lunchPauseNote : strings.lunchPauseNoteNoSalary) : strings.lunchOutsideShift}</p>
+      </div>
+    {/if}
     {#if mode === "setup"}
       <div class="row"><Toggle label={strings.reminder} bind:checked={() => s.reminder, setReminder} /></div>
       <a class="row link" href="./settings/">
@@ -96,7 +118,7 @@
   .time-card {
     container-type: inline-size;
     padding: 14px;
-    border: 2.5px solid var(--ink);
+    border: 1.5px solid color-mix(in srgb, var(--ink) 46%, transparent);
     border-radius: 22px;
     background: color-mix(in srgb, var(--card) 85%, transparent);
   }
@@ -153,7 +175,7 @@
     background: color-mix(in srgb, var(--ink) 8%, transparent);
     color: inherit;
     font: inherit;
-    font-size: 1.25rem;
+    font-size: .9375rem;
     font-weight: 600;
     cursor: pointer;
     transition: scale 0.14s ease-out;
@@ -179,7 +201,13 @@
     min-height: 52px;
   }
 
-  .row + .row {
+  @media (min-width: 960px) and (max-height: 820px) {
+    .row { min-height: 46px; }
+    .time-card { padding-block: 10px; }
+    .hint { padding-block: 6px; }
+  }
+
+  .row + .row, .break-fields + .row {
     border-top: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
@@ -212,7 +240,27 @@
     color: var(--muted);
   }
 
-  input {
+  .break-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .25rem .75rem;
+    font-size: .875rem;
+  }
+  .opening { animation: unfold .2s ease-out; }
+  @keyframes unfold { from { opacity: 0; translate: 0 -4px; } }
+  .break-fields label { min-width: 0; display: grid; gap: .35rem; }
+  .break-fields .hint { grid-column: 1 / -1; }
+  .break-fields :is(input,select) {
+    width: 100%;
+    min-width: 0;
+    padding: .4rem;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    text-align: center;
+    font-weight: 600;
+  }
+
+  input, select {
     font: inherit;
     color: inherit;
     background: transparent;

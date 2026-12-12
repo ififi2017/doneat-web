@@ -1,4 +1,11 @@
 {
+  "webNow": "Agora",
+  "webPreview": "Prévia",
+  "webDrag": "Arraste o ponto para conferir outro horário",
+  "webMiniUnavailable": "Este navegador não pode abrir o temporizador flutuante.",
+  "webFocus": "Modo imersivo",
+  "webNext": "A seguir",
+  "webStartHere": "Começar agora",
   "setupTitle": "A que horas você começa e termina?",
   "setupNote": "Configure uma vez e a contagem começa. Tudo fica neste navegador.",
   "todayFull": "Hoje está {{percent}}% cheio",

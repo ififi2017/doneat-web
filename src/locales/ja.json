@@ -1,4 +1,11 @@
 {
+  "webNow": "いま",
+  "webPreview": "プレビュー",
+  "webDrag": "丸を上下にドラッグして時刻を確認",
+  "webMiniUnavailable": "このブラウザではフローティングタイマーを開けません。",
+  "webFocus": "没入モード",
+  "webNext": "このあと",
+  "webStartHere": "今から開始",
   "setupTitle": "何時から何時まで働きますか？",
   "setupNote": "一度設定すればカウントダウンが始まります。データはこのブラウザにだけ保存されます。",
   "todayFull": "今日のゲージ {{percent}}%",
