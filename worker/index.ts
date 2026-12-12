@@ -1,5 +1,6 @@
-import { decodeShift, parseShareParams } from "../vendor/off-work-countdown/lib/share";
-import { isLocale, pickLocale } from "../src/lib/locale";
+import { decodeShift } from "../vendor/off-work-countdown/lib/share";
+import { isEntryPath, localizedEntry } from "../src/lib/entry";
+import { isLocale } from "../src/lib/locale";
 import { AASA_PATH, aasaResponse } from "./aasa";
 import { sharePreviewPng } from "./og";
 import { withShareMeta } from "./share-meta";
@@ -24,14 +25,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === AASA_PATH) return aasaResponse();
-    const share = url.pathname === "/share" || url.pathname === "/share/";
-    if (url.pathname === "/" || share) {
-      const lang = pickLocale(request.headers.get("Accept-Language"));
-      const toShare = share || isShareLink(url.search);
+    if (isEntryPath(url.pathname)) {
       return new Response(null, {
         status: 302,
         headers: {
-          Location: `/${lang}/${toShare ? "share/" : ""}${url.search}`,
+          Location: localizedEntry(url, request.headers.get("Accept-Language")),
           Vary: "Accept-Language",
           "Cache-Control": "private, no-store",
         },
@@ -67,10 +65,4 @@ async function previewImage(url: URL): Promise<Response> {
   });
   await cache?.put(key, response.clone());
   return response;
-}
-
-/** A query a share landing can read: a valid shift, group or a plan share. */
-function isShareLink(search: string): boolean {
-  const p = parseShareParams(search);
-  return p.from === "share-plan" || ((p.from === "share" || p.from === "reply") && (p.shift !== null || p.group !== null));
 }
