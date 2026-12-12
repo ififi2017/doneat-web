@@ -90,11 +90,13 @@ type VideoSource = { video: HTMLVideoElement; paint: (frame: Frame) => void };
 
 function videoSource(): VideoSource {
   const canvas = document.createElement("canvas");
-  canvas.width = 972;
-  canvas.height = 336;
+  // 2× the timer's 324 × 112, sharp on Retina; the drawing keeps its 972 × 336 layout, scaled.
+  canvas.width = 648;
+  canvas.height = 224;
   const ctx = canvas.getContext("2d")!;
   const rtl = document.dir === "rtl";
   const paint = ({ label, clock, percent, overtime }: Frame) => {
+    ctx.setTransform(648 / 972, 0, 0, 648 / 972, 0, 0);
     ctx.fillStyle = "#fff1d8";
     ctx.fillRect(0, 0, 972, 336);
     ctx.fillStyle = overtime ? "#2b1935" : "#f97316";
@@ -116,7 +118,9 @@ function videoSource(): VideoSource {
   video.muted = true;
   video.playsInline = true;
   video.setAttribute("aria-hidden", "true");
-  video.style.cssText = "position:fixed;inset:0;width:1px;height:1px;opacity:0;pointer-events:none";
+  // Safari takes the window's shape (not its size) from this box, so it is the
+  // timer's own, kept invisible; a 1 px box opened a square, letterboxed window.
+  video.style.cssText = "position:fixed;left:0;bottom:0;width:324px;height:112px;opacity:0;pointer-events:none;z-index:-1";
   video.srcObject = canvas.captureStream(2);
   document.body.append(video);
   return { video, paint };
@@ -163,6 +167,7 @@ class MiniTimer {
   private display: FloatingTimer | null = null;
   private tick?: number;
   private video: VideoSource | null = null;
+  private worker: Worker | null = null;
 
   sync(shift: ShiftTimeline | null, strings: Strings) {
     this.shift = shift;
@@ -188,7 +193,15 @@ class MiniTimer {
   // Each frame uses wall time, so a delayed video tick never accumulates drift.
   private schedule = () => {
     this.refresh();
-    if (this.display) this.tick = this.display.host.setTimeout(this.schedule, 1020 - Date.now() % 1000);
+    if (!this.display) return;
+    if (this.display.host === window) {
+      // Video picture-in-picture: its frames are drawn here, in a tab that may be in the background.
+      this.worker ??= new Worker(new URL("./tick-worker.ts", import.meta.url), { type: "module" });
+      this.worker.onmessage = this.refresh;
+      this.worker.postMessage("start");
+    } else {
+      this.tick = this.display.host.setTimeout(this.schedule, 1020 - Date.now() % 1000);
+    }
   };
 
   private refresh = () => {
@@ -201,6 +214,7 @@ class MiniTimer {
     this.active = false;
     display?.host.clearTimeout(this.tick);
     this.tick = undefined;
+    this.worker?.postMessage("stop");
     window.removeEventListener("pagehide", this.close);
     display?.close();
   };
