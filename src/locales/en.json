@@ -1,4 +1,11 @@
 {
+  "webNow": "Now",
+  "webPreview": "Preview",
+  "webDrag": "Drag the dot to preview time",
+  "webMiniUnavailable": "This browser can’t open a floating timer.",
+  "webFocus": "Immersive mode",
+  "webNext": "Up next",
+  "webStartHere": "Start now",
   "setupTitle": "When do you start and finish?",
   "setupNote": "Set it once and the countdown begins. Everything stays in this browser.",
   "todayFull": "Today is {{percent}}% full",

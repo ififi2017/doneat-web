@@ -1,4 +1,11 @@
 {
+  "webNow": "Jetzt",
+  "webPreview": "Vorschau",
+  "webDrag": "Punkt ziehen, um die Zeit anzusehen",
+  "webMiniUnavailable": "Dieser Browser kann den schwebenden Timer nicht öffnen.",
+  "webFocus": "Vollbildansicht",
+  "webNext": "Als Nächstes",
+  "webStartHere": "Jetzt starten",
   "setupTitle": "Wann fängst du an, wann hörst du auf?",
   "setupNote": "Einmal einstellen, und der Countdown läuft. Alles bleibt in diesem Browser.",
   "todayFull": "Heute zu {{percent}} % gefüllt",

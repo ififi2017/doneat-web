@@ -17,6 +17,7 @@ export interface ShareCard {
   big: string;
   /** Whether `big` is a countdown (drawn in the digits face). */
   bigIsDigits: boolean;
+  paused?: boolean;
   emoji: string;
   /** 0–1: how far the water has risen. */
   fill: number;
@@ -38,8 +39,8 @@ const DIGITS = `"DoneAt Digits", ${BODY}`;
 const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
 const LAYOUT = {
-  square: { w: 1080, h: 1080, top: 120, emoji: 250, emojiSize: 120, headline: 430, big: 620, bigSize: 250, foot: 960, qr: 190 },
-  story: { w: 1080, h: 1920, top: 170, emoji: 560, emojiSize: 160, headline: 800, big: 1020, bigSize: 270, foot: 1760, qr: 230 },
+  square: { w: 1080, h: 1080, top: 120, emojiSize: 104, headline: 430, big: 620, bigSize: 250, foot: 960, qr: 190 },
+  story: { w: 1080, h: 1920, top: 170, emojiSize: 136, headline: 800, big: 1020, bigSize: 270, foot: 1760, qr: 230 },
 } as const;
 
 const PAD = 84;
@@ -96,7 +97,21 @@ export async function drawShareCard(card: ShareCard): Promise<ShareImage> {
   const level = Math.min(1, Math.max(0.06, card.fill));
   ctx.fillStyle = ORANGE;
   if (level >= 1) ctx.fillRect(0, 0, L.w, L.h);
-  else wave(ctx, L.w, L.h * (1 - level), L.h);
+  else if (card.paused) {
+    const y = L.h * (1 - level);
+    ctx.fillRect(0, y, L.w, L.h - y);
+    ctx.save();
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = ORANGE;
+    ctx.globalAlpha = .55;
+    for (let left = -20; left < L.w; left += 24) {
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(left + 20, y - 40);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else wave(ctx, L.w, L.h * (1 - level), L.h);
 
   const rtl = Boolean(card.rtl);
   const x = rtl ? L.w - PAD : PAD;
@@ -108,19 +123,28 @@ export async function drawShareCard(card: ShareCard): Promise<ShareImage> {
   ctx.font = `700 44px ${BODY}`;
   ctx.fillText(card.brand, x, L.top);
 
-  if (card.emoji && emojiDraws(card.emoji)) {
-    ctx.font = `${L.emojiSize}px ${EMOJI}`;
-    ctx.fillText(card.emoji, x, L.emoji + L.emojiSize * 0.4);
+  // Keep the mood on the waterline, moving inwards to clear the QR tile.
+  const moodY = Math.max(L.top * .8, Math.min(L.foot - 125, L.h * (1 - level)));
+  const mood = card.emoji && emojiDraws(card.emoji);
+  const clear = mood && moodY > L.headline - 140 && moodY < L.big + 100 ? L.emojiSize + 40 : 0;
+  if (mood) {
+    ctx.save();
+    const inset = PAD + L.emojiSize / 2 + (moodY > L.foot - L.qr - 110 ? L.qr + 70 : 0);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = L.emojiSize + "px " + EMOJI;
+    ctx.fillText(card.emoji, rtl ? inset : L.w - inset, moodY);
+    ctx.restore();
   }
 
   if (card.headline) {
     ctx.font = `600 54px ${BODY}`;
-    ctx.fillText(card.headline, x, L.headline);
+    ctx.fillText(card.headline, x, L.headline, L.w - PAD * 2 - clear);
   }
 
   const family = card.bigIsDigits ? DIGITS : BODY;
   const weight = card.bigIsDigits ? 1000 : 800;
-  const size = fit(ctx, card.big, family, weight, card.bigIsDigits ? L.bigSize : 150, L.w - PAD * 2);
+  const size = fit(ctx, card.big, family, weight, card.bigIsDigits ? L.bigSize : 150, L.w - PAD * 2 - clear);
   ctx.font = `${weight} ${size}px ${family}`;
   // Digits read left to right in every language.
   if (card.bigIsDigits) ctx.direction = "ltr";

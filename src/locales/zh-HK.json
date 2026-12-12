@@ -1,4 +1,11 @@
 {
+  "webNow": "現在",
+  "webPreview": "預覽",
+  "webDrag": "上下拖動水位球，預覽時間",
+  "webMiniUnavailable": "這個瀏覽器無法開啟懸浮倒數。",
+  "webFocus": "沉浸模式",
+  "webNext": "接下來",
+  "webStartHere": "由而家開始",
   "setupTitle": "幾點返工、幾點收工？",
   "setupNote": "設好就開始倒數。資料只存喺呢個瀏覽器入面。",
   "todayFull": "今日呢一格 {{percent}}%",

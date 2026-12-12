@@ -75,11 +75,11 @@
     transition:
       background-color 0.18s ease,
       color 0.18s ease,
-      scale 0.14s ease-out;
+      scale 0.22s cubic-bezier(.2,1.6,.35,1);
   }
 
   button:active {
-    scale: 0.97;
+    scale: 0.92;
   }
 
   button.on {

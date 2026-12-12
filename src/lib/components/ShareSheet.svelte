@@ -31,6 +31,7 @@
     rtl = false,
     shift,
     done,
+    paused = false,
     countdown,
     fill,
     reply = null,
@@ -41,6 +42,7 @@
     rtl?: boolean;
     shift: Shift;
     done: boolean;
+    paused?: boolean;
     /** "1:23:45" while running. */
     countdown: string;
     /** 0–1 */
@@ -82,7 +84,7 @@
 
   const mood = $derived(getMood(moodId));
   const message = $derived(
-    reply ? reply.message : done ? strings.shareOffWorkText : fmt(strings.shareText, { time: countdown }),
+    reply ? reply.message : done ? strings.shareOffWorkText : fmt(paused ? strings.lunchCountdown : strings.shareText, { time: countdown }),
   );
   const linkOptions = $derived(reply ? { vs: reply.vs } : {});
   const textUrl = $derived(buildShareUrl(SHARE_BASE_URL, "text", shift, linkOptions));
@@ -99,7 +101,7 @@
   const replyKey = $derived(reply ? `${reply.headline}|${reply.vs.start}-${reply.vs.end}` : "");
   $effect(() => {
     if (!open || tab !== "image") return;
-    const inputs = { cardFormat, emoji, done: isDone, shiftKey, replyKey };
+    const inputs = { cardFormat, emoji, paused, done: isDone, shiftKey, replyKey };
     let cancelled = false;
     untrack(() => {
       failed = false;
@@ -115,7 +117,8 @@
           })
         : drawShareCard({
         format: inputs.cardFormat,
-        headline: inputs.done ? "" : strings.shareImageHeadline,
+        headline: inputs.done ? "" : inputs.paused ? strings.lunchInProgress : strings.shareImageHeadline,
+        paused: inputs.paused,
         big: inputs.done ? strings.offWorkTime : countdown,
         bigIsDigits: !inputs.done,
         emoji: inputs.emoji,

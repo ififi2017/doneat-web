@@ -4,7 +4,6 @@
    * - the swell: one sine 1.5 px high, a crest every ~239 px, travelling a
    *   wavelength every 4 s; in the shift's last minute it builds to 1.6×.
    *   It runs only while the day is rising and the water has landed.
-   * - the ball (22 px, orange with an ink ring) bobbing on the line;
    * - the "time · percent" tag, centred on the line at the trailing edge;
    * - in overtime, the cream tag riding the plum's edge.
    * Each layer follows `--line` / `--over` with the page's level motion, so
@@ -14,19 +13,19 @@
   let {
     moving,
     final = false,
-    ball = false,
-    ballX = 20,
+    paused = false,
     tag = null,
     overflowTag = null,
     landed = false,
+    onStats,
   }: {
     moving: boolean;
     final?: boolean;
-    ball?: boolean;
-    ballX?: number;
+    paused?: boolean;
     tag?: string[] | null;
     overflowTag?: string[] | null;
     landed?: boolean;
+    onStats?: () => void;
   } = $props();
 
   const AMPLITUDE = 1.5;
@@ -41,11 +40,10 @@
 
   const points = Array.from({ length: width / 4 + 1 }, (_, i) => `L${i * 4} ${(6 - AMPLITUDE * Math.sin((i * 4) / RADIUS)).toFixed(2)}`);
   const path = `M0 12${points.join("")}L${width} 12Z`;
-  /** The ball sits on the sine where it is. */
-  const ballPhase = $derived(-(phase + (PERIOD * (ballX + 11)) / WAVELENGTH) % PERIOD);
 </script>
 
 <div class="layer under" aria-hidden="true">
+  <div class="stripe" class:paused></div>
   {#if moving}
     <div class="swell" class:final style:--wavelength={`${WAVELENGTH}px`} style:animation-delay={`-${phase.toFixed(3)}s`}>
       <svg {width} height="12" viewBox={`0 0 ${width} 12`}><path d={path} /></svg>
@@ -53,16 +51,19 @@
   {/if}
 </div>
 
-<div class="layer over" aria-hidden="true">
-  {#if ball}
-    <span class="ball" class:shown={landed} class:bob={moving} style:inset-inline-start={`${ballX}px`} style:animation-delay={`${ballPhase.toFixed(3)}s`}></span>
-  {/if}
-  {#if tag}<span class="tag" class:shown={landed}><span>{tag[0]}</span><span>{tag[1]}</span></span>{/if}
-</div>
-
-<div class="layer edge" aria-hidden="true">
-  {#if overflowTag}<span class="tag cream" class:shown={landed}><span>{overflowTag[0]}</span><span>{overflowTag[1]}</span></span>{/if}
-</div>
+{#each [tag, overflowTag] as label, i}
+  <div class="layer" class:over={i === 0} class:edge={i === 1} aria-hidden={!onStats || !landed}>
+    {#if label}
+      {#if onStats}
+        <button class="tag" class:shown={landed} class:cream={i === 1} aria-haspopup="dialog" onclick={onStats} type="button" disabled={!landed}>
+          <span>{label[0]}</span><span>{label[1]}</span>
+        </button>
+      {:else}
+        <span class="tag" class:cream={i === 1} class:shown={landed}><span>{label[0]}</span><span>{label[1]}</span></span>
+      {/if}
+    {/if}
+  </div>
+{/each}
 
 <style>
   .layer {
@@ -115,7 +116,6 @@
   }
 
   /* Marks arrive once the water lands: 0.28 s, the tag a beat later. */
-  .ball,
   .tag {
     position: absolute;
     top: 0;
@@ -131,32 +131,19 @@
     transition-delay: 0.04s;
   }
 
-  .ball {
-    width: 22px;
+  .stripe {
+    position: absolute;
+    inset: -22px 0 auto;
     height: 22px;
-    margin-top: -11px;
-    border: 3px solid var(--ink);
-    border-radius: 50%;
-    background: var(--water);
-    box-sizing: border-box;
+    background: repeating-linear-gradient(120deg, var(--water) 0 4px, transparent 4px 11px);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: transform .1s, opacity .1s;
   }
-
-  .ball.bob {
-    animation: bob 4s ease-in-out infinite;
-  }
-
-  /* One period of the swell, sampled: the ball rides the same sine. */
-  @keyframes bob {
-    0%,
-    100% {
-      translate: 0 0;
-    }
-    25% {
-      translate: 0 -1.5px;
-    }
-    75% {
-      translate: 0 1.5px;
-    }
+  .stripe.paused {
+    opacity: .52;
+    transform: none;
+    transition-duration: .18s;
   }
 
   .tag {
@@ -176,13 +163,15 @@
     gap: 8px;
   }
 
+  button.tag { font-family: inherit; border: 0; pointer-events: auto; cursor: pointer; }
+  button.tag::before { content: ""; position: absolute; inset: -7px 0; }
+  button.tag:active { scale: .97; }
   .tag.cream {
     background: var(--cream);
     color: var(--overflow);
   }
 
-  :global(html.hidden-tab) .swell,
-  :global(html.hidden-tab) .ball {
+  :global(html.hidden-tab) .swell {
     animation-play-state: paused;
   }
 
@@ -196,8 +185,6 @@
       transition-property: none !important;
     }
 
-    .ball {
-      animation: none;
-    }
+    .stripe { transform: none; }
   }
 </style>

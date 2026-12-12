@@ -1,4 +1,11 @@
 {
+  "webNow": "Maintenant",
+  "webPreview": "Aperçu",
+  "webDrag": "Faites glisser le point pour parcourir la journée",
+  "webMiniUnavailable": "Ce navigateur ne peut pas ouvrir le minuteur flottant.",
+  "webFocus": "Mode immersif",
+  "webNext": "À venir",
+  "webStartHere": "Commencer maintenant",
   "setupTitle": "À quelle heure commencez-vous et finissez-vous ?",
   "setupNote": "Réglez-le une fois et le compte à rebours démarre. Tout reste dans ce navigateur.",
   "todayFull": "Journée remplie à {{percent}} %",

@@ -1,8 +1,7 @@
 <script lang="ts">
   /**
    * Wide tabular digits. When the text changes, only the characters that
-   * changed roll: counting down, the new one drops in from above while the
-   * old one leaves through the bottom (0.32 s on (0.23, 1, 0.32, 1), iOS
+   * changed roll: counting down, the new digit rises into the old one’s place (0.16 s on (0.23, 1, 0.32, 1), iOS
    * heroDigitRoll); counting up, the other way. Slots are numbered from the
    * right, so gaining or losing a leading digit leaves the minutes and
    * seconds alone. Each slot clips to its own box. `still` (the water's
@@ -15,7 +14,7 @@
 
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const slots = $derived([...text].map((ch, i, all) => ({ key: all.length - 1 - i, ch })));
-  const ROLL: KeyframeAnimationOptions = { duration: 320, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+  const ROLL: KeyframeAnimationOptions = { duration: 160, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
   function roll(cell: HTMLElement, ch: string) {
     let last = ch;
@@ -25,7 +24,7 @@
         last = next;
         const current = cell.firstElementChild as HTMLElement | null;
         if (next === previous || still || reduce || !current) return;
-        const shift = up ? -100 : 100;
+        const shift = up ? 100 : -100;
         const ghost = current.cloneNode() as HTMLElement;
         ghost.textContent = previous;
         cell.append(ghost);

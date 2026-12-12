@@ -18,6 +18,10 @@ export interface Settings {
   startTime: string;
   endTime: string;
   workdays: number[];
+  manualStart: number;
+  lunch: boolean;
+  lunchStart: string;
+  lunchMinutes: number;
   reminder: boolean;
   showSalary: boolean;
   salaryType: "monthly" | "daily";
@@ -39,6 +43,10 @@ export const DEFAULT_SETTINGS: Settings = {
   startTime: "09:00",
   endTime: "18:00",
   workdays: [...DEFAULT_WORKDAYS],
+  manualStart: 0,
+  lunch: false,
+  lunchStart: "12:00",
+  lunchMinutes: 60,
   reminder: false,
   showSalary: false,
   salaryType: "monthly",
@@ -84,6 +92,22 @@ export const codecs: { [K in keyof Settings]: Codec<K> } = {
     write: (v) => v,
   },
   workdays: { key: "workdays", read: (raw) => parseWorkdays(raw), write: (v) => serializeWorkdays(v) },
+  manualStart: {
+    key: "doneatManualStart",
+    read: (raw) => Number.isSafeInteger(Number(raw)) && Number(raw) > 0 ? Number(raw) : 0,
+    write: String,
+  },
+  lunch: bool("doneatLunch", false),
+  lunchStart: {
+    key: "doneatLunchStart",
+    read: (raw) => raw && TIME.test(raw) ? raw : DEFAULT_SETTINGS.lunchStart,
+    write: String,
+  },
+  lunchMinutes: {
+    key: "doneatLunchMinutes",
+    read: (raw) => [15, 30, 45, 60, 90, 120].includes(Number(raw)) ? Number(raw) : 60,
+    write: String,
+  },
   reminder: bool("reminder", false),
   showSalary: bool("showSalary", false),
   salaryType: {

@@ -1,0 +1,232 @@
+import {
+  getActiveBreakEndAtMs, getPlannedShiftDurationMs, getShiftElapsedMs, getShiftEndAtMs,
+  getShiftRemainingMs, overtimeElapsedMs, type ShiftTimeline,
+} from "@/lib/countdown";
+import { clockValue } from "./day";
+import { durationClock } from "./format";
+import { format, type Strings } from "./i18n";
+
+type DocumentPiP = {
+  requestWindow(options: { width: number; height: number }): Promise<Window>;
+};
+type Frame = { label: string; clock: string; percent: number; overtime: boolean };
+type FloatingTimer = { host: Window; paint: (frame: Frame) => void; close: () => void };
+
+const docPiP = (window as Window & { documentPictureInPicture?: DocumentPiP }).documentPictureInPicture;
+const canUseDocument = typeof docPiP?.requestWindow === "function";
+const canUseVideo = document.pictureInPictureEnabled &&
+  typeof HTMLCanvasElement.prototype.captureStream === "function" &&
+  typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
+
+// Only the real timeline is passed in. Income and drag previews never reach the window.
+function frame(shift: ShiftTimeline, strings: Strings): Frame {
+  const at = Date.now();
+  const remaining = getShiftRemainingMs(shift, at);
+  const paused = at < shift.plannedEndAtMs && getActiveBreakEndAtMs(shift, at);
+  const overtime = remaining > 0 && overtimeElapsedMs(shift, at) > 0;
+  const percent = Math.floor(100 * getShiftElapsedMs(shift, at) / getPlannedShiftDurationMs(shift));
+  return {
+    label: !remaining ? strings.offWorkToday : paused ? strings.lunchInProgress
+      : format(overtime ? strings.widgetFillOvertimeFrom : strings.widgetFillUntilOffAt,
+        { time: clockValue(overtime ? shift.plannedEndAtMs : getShiftEndAtMs(shift)) }),
+    clock: !remaining ? strings.widgetFillFull : durationClock((paused ? paused - at : remaining) + 999),
+    percent, overtime,
+  };
+}
+
+async function documentTimer(api: DocumentPiP, ended: () => void): Promise<FloatingTimer> {
+  const win = await api.requestWindow({ width: 324, height: 112 });
+  const doc = win.document;
+  doc.title = "DoneAt";
+  doc.documentElement.lang = document.documentElement.lang;
+  doc.documentElement.dir = document.documentElement.dir;
+  const style = doc.createElement("style");
+  style.textContent = `
+    @font-face { font-family: Digits; src: url("${new URL("/fonts/doneat-digits.woff2", location.origin)}") }
+    body { margin: 0; min-height: 100vh; display: grid; align-content: center; color: #2b1935;
+      background: linear-gradient(to right, #f97316 var(--level), #fff1d8 var(--level));
+      font: 650 min(4.5vw, 14vh) system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    body:dir(rtl) { background-image: linear-gradient(to left, #f97316 var(--level), #fff1d8 var(--level)); }
+    body.overtime { color: #fff1d8; background: #2b1935; }
+    header { display: flex; align-items: center; justify-content: space-between; margin: 0 6vw; gap: 8px; }
+    span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    main { margin-top: .1em; text-align: center; font: min(16vw, 50vh)/1.05 Digits, system-ui, sans-serif;
+      letter-spacing: -.035em; white-space: nowrap; }
+    main.long { font-size: min(13.6vw, 49vh); }
+  `;
+  doc.head.append(style);
+  const header = doc.createElement("header");
+  const label = doc.createElement("span");
+  const percent = doc.createElement("bdi");
+  const timer = doc.createElement("main");
+  timer.setAttribute("role", "timer");
+  timer.dir = "auto";
+  header.append(label, percent);
+  doc.body.append(header, timer);
+  win.addEventListener("pagehide", ended, { once: true });
+  return {
+    host: win,
+    paint(data) {
+      if (win.closed) return ended();
+      doc.body.style.setProperty("--level", Math.min(data.percent, 100) + "%");
+      doc.body.classList.toggle("overtime", data.overtime);
+      label.textContent = data.label;
+      percent.textContent = data.percent + "%";
+      timer.classList.toggle("long", data.clock.length > 7);
+      timer.textContent = data.clock;
+    },
+    close() {
+      win.removeEventListener("pagehide", ended);
+      if (!win.closed) win.close();
+    },
+  };
+}
+
+// Video-only browsers get a local, silent stream of drawn frames, never screen capture.
+async function videoTimer(initial: Frame, ended: () => void): Promise<FloatingTimer> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 972;
+  canvas.height = 336;
+  const ctx = canvas.getContext("2d")!;
+  const rtl = document.dir === "rtl";
+  const paint = ({ label, clock, percent, overtime }: Frame) => {
+    ctx.fillStyle = "#fff1d8";
+    ctx.fillRect(0, 0, 972, 336);
+    ctx.fillStyle = overtime ? "#2b1935" : "#f97316";
+    const width = 972 * Math.min(1, percent / 100);
+    ctx.fillRect(rtl ? 972 - width : 0, 0, width, 336);
+    ctx.fillStyle = overtime ? "#fff1d8" : "#2b1935";
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.textAlign = "start";
+    ctx.font = "650 44px system-ui";
+    ctx.fillText(label, rtl ? 914 : 58, 84, 680);
+    ctx.textAlign = "end";
+    ctx.fillText(percent + "%", rtl ? 58 : 914, 84);
+    ctx.direction = "ltr";
+    ctx.textAlign = "center";
+    ctx.font = '150px "DoneAt Digits", system-ui';
+    ctx.fillText(clock, 486, 263, 866);
+  };
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute("aria-hidden", "true");
+  video.style.cssText = "position:fixed;inset:0;width:1px;height:1px;opacity:0;pointer-events:none";
+  const stream = canvas.captureStream(2);
+  video.srcObject = stream;
+  document.body.append(video);
+  const close = () => {
+    video.removeEventListener("leavepictureinpicture", ended);
+    if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => {});
+    stream.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    video.remove();
+  };
+  try {
+    paint(initial);
+    let timeout: number | undefined;
+    try {
+      await Promise.race([
+        video.play(),
+        new Promise<never>((_, reject) => { timeout = window.setTimeout(reject, 2500); }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+    await video.requestPictureInPicture();
+    video.addEventListener("leavepictureinpicture", ended, { once: true });
+    return { host: window, paint, close };
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
+
+// Some embedded browsers expose both APIs, then destroy the window before
+// the first paint. Remember this only in the affected tab, not user settings.
+const blockedKey = "doneat:pip-unavailable";
+function supported() {
+  if (window.top !== window || document.pictureInPictureEnabled === false || !(canUseDocument || canUseVideo)) return false;
+  try {
+    return sessionStorage.getItem(blockedKey) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+// One instance per tab. It survives client-side navigation into Settings.
+class MiniTimer {
+  enabled = $state(supported());
+  unavailable = $state(false);
+  active = $state(false);
+  pending = $state(false);
+  private shift: ShiftTimeline | null = null;
+  private strings!: Strings;
+  private display: FloatingTimer | null = null;
+  private tick?: number;
+
+  sync(shift: ShiftTimeline | null, strings: Strings) {
+    this.shift = shift;
+    this.strings = strings;
+    if (!shift) this.close();
+    else this.refresh();
+  }
+
+  // The visible PiP document owns its timer even when the main tab is in the background.
+  // Each frame uses wall time, so a delayed video tick never accumulates drift.
+  private schedule = () => {
+    this.refresh();
+    if (this.display) this.tick = this.display.host.setTimeout(this.schedule, 1020 - Date.now() % 1000);
+  };
+
+  private refresh = () => {
+    if (this.shift && this.display) this.display.paint(frame(this.shift, this.strings));
+  };
+
+  private close = () => {
+    const display = this.display;
+    this.display = null;
+    this.active = false;
+    display?.host.clearTimeout(this.tick);
+    this.tick = undefined;
+    window.removeEventListener("pagehide", this.close);
+    display?.close();
+  };
+
+  private disable(remember: boolean) {
+    this.close();
+    this.enabled = false;
+    this.unavailable = true;
+    window.setTimeout(() => this.unavailable = false, 3500);
+    if (remember) {
+      try { sessionStorage.setItem(blockedKey, "1"); } catch { /* Only in memory. */ }
+    }
+  }
+
+  toggle = async () => {
+    if (this.pending || !this.shift || !this.enabled) return;
+    if (this.display) return this.close();
+    this.pending = true;
+    try {
+      let presented = false;
+      const ended = () => {
+        if (!presented) this.disable(true);
+        else this.close();
+      };
+      this.display = canUseDocument
+        ? await documentTimer(docPiP!, ended)
+        : await videoTimer(frame(this.shift, this.strings), ended);
+      this.display.host.requestAnimationFrame(() => presented = true);
+      if (!this.shift) return this.close();
+      this.active = true;
+      window.addEventListener("pagehide", this.close);
+      this.schedule();
+    } catch (err) {
+      this.disable(err instanceof DOMException && err.name === "NotSupportedError");
+    } finally {
+      this.pending = false;
+    }
+  };
+}
+
+export const miniTimer = new MiniTimer();

@@ -1,4 +1,11 @@
 {
+  "webNow": "现在",
+  "webPreview": "预览",
+  "webDrag": "上下拖动水位球，预览时间",
+  "webMiniUnavailable": "此浏览器无法打开悬浮倒计时。",
+  "webFocus": "沉浸模式",
+  "webNext": "接下来",
+  "webStartHere": "从现在开始",
   "setupTitle": "几点上班、几点下班？",
   "setupNote": "设好就开始倒数。数据只存在这个浏览器里。",
   "todayFull": "今天这一格 {{percent}}%",
