@@ -83,7 +83,12 @@ async function documentTimer(api: DocumentPiP, ended: () => void): Promise<Float
 }
 
 // Video-only browsers get a local, silent stream of drawn frames, never screen capture.
-async function videoTimer(initial: Frame, ended: () => void): Promise<FloatingTimer> {
+// Safari only opens picture-in-picture from the click itself: any await before
+// requestPictureInPicture() loses the click. So the video is prepared and
+// playing (muted) before the click, and the request is the click's first call.
+type VideoSource = { video: HTMLVideoElement; paint: (frame: Frame) => void };
+
+function videoSource(): VideoSource {
   const canvas = document.createElement("canvas");
   canvas.width = 972;
   canvas.height = 336;
@@ -112,34 +117,27 @@ async function videoTimer(initial: Frame, ended: () => void): Promise<FloatingTi
   video.playsInline = true;
   video.setAttribute("aria-hidden", "true");
   video.style.cssText = "position:fixed;inset:0;width:1px;height:1px;opacity:0;pointer-events:none";
-  const stream = canvas.captureStream(2);
-  video.srcObject = stream;
+  video.srcObject = canvas.captureStream(2);
   document.body.append(video);
-  const close = () => {
-    video.removeEventListener("leavepictureinpicture", ended);
-    if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => {});
-    stream.getTracks().forEach(track => track.stop());
-    video.srcObject = null;
-    video.remove();
-  };
-  try {
-    paint(initial);
-    let timeout: number | undefined;
-    try {
-      await Promise.race([
-        video.play(),
-        new Promise<never>((_, reject) => { timeout = window.setTimeout(reject, 2500); }),
-      ]);
-    } finally {
-      clearTimeout(timeout);
-    }
-    await video.requestPictureInPicture();
+  return { video, paint };
+}
+
+/** Opens picture-in-picture. Call it straight from the click, before any await. */
+function videoTimer(source: VideoSource, initial: Frame, ended: () => void): Promise<FloatingTimer> {
+  const { video, paint } = source;
+  paint(initial);
+  const request = video.requestPictureInPicture();
+  return request.then(() => {
     video.addEventListener("leavepictureinpicture", ended, { once: true });
-    return { host: window, paint, close };
-  } catch (error) {
-    close();
-    throw error;
-  }
+    return {
+      host: window,
+      paint,
+      close: () => {
+        video.removeEventListener("leavepictureinpicture", ended);
+        if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => {});
+      },
+    };
+  });
 }
 
 // Some embedded browsers expose both APIs, then destroy the window before
@@ -164,12 +162,26 @@ class MiniTimer {
   private strings!: Strings;
   private display: FloatingTimer | null = null;
   private tick?: number;
+  private video: VideoSource | null = null;
 
   sync(shift: ShiftTimeline | null, strings: Strings) {
     this.shift = shift;
     this.strings = strings;
-    if (!shift) this.close();
-    else this.refresh();
+    if (!shift) return this.close();
+    // Ready before the click (see videoTimer); muted, so it may play unprompted.
+    if (!canUseDocument && this.enabled && !this.video) {
+      const source = (this.video = videoSource());
+      void source.video.play().catch(() => {});
+      // A canvas stream sends a frame only when drawn while it plays; draw until
+      // the video has one, so the first click can open it (at most ~5 s).
+      let tries = 0;
+      const prime = () => {
+        if (this.shift) source.paint(frame(this.shift, this.strings));
+        if (source.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA && ++tries < 20) window.setTimeout(prime, 250);
+      };
+      prime();
+    }
+    this.refresh();
   }
 
   // The visible PiP document owns its timer even when the main tab is in the background.
@@ -215,13 +227,15 @@ class MiniTimer {
       };
       this.display = canUseDocument
         ? await documentTimer(docPiP!, ended)
-        : await videoTimer(frame(this.shift, this.strings), ended);
+        : await videoTimer(this.video ??= videoSource(), frame(this.shift, this.strings), ended);
       this.display.host.requestAnimationFrame(() => presented = true);
       if (!this.shift) return this.close();
       this.active = true;
       window.addEventListener("pagehide", this.close);
       this.schedule();
     } catch (err) {
+      // Refused this time (no click, still loading): leave the control to retry.
+      if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "InvalidStateError")) return;
       this.disable(err instanceof DOMException && err.name === "NotSupportedError");
     } finally {
       this.pending = false;

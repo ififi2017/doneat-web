@@ -169,7 +169,7 @@ test("the mini timer opens a real PiP document and keeps ticking over another ta
   await expect(page.locator(".compact").first()).toHaveAttribute("aria-pressed", "false");
 });
 
-test("video PiP uses a silent timer stream, M again closes it and releases the video", async ({ page }) => {
+test("video PiP uses a silent timer stream, opens on the first press and M again closes it", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, "documentPictureInPicture", { value: undefined }));
   await open(page, "12:21:00");
   test.skip(!await page.evaluate(() => document.pictureInPictureEnabled), "Video PiP is unavailable");
@@ -179,8 +179,11 @@ test("video PiP uses a silent timer stream, M again closes it and releases the v
   expect(await page.locator("video").evaluate(v => (v.srcObject as MediaStream).getAudioTracks())).toEqual([]);
   await expect(page.getByRole("timer")).toBeVisible();
   await page.keyboard.press("m");
-  await expect(page.locator("video")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(false);
+  // The silent video stays ready, so Safari can open it straight from the next click.
+  await expect(page.locator("video")).toHaveCount(1);
+  await page.keyboard.press("m");
+  await expect.poll(() => page.evaluate(() => document.pictureInPictureElement?.tagName)).toBe("VIDEO");
 });
 
 test("no floating window support means no mini controls, shortcut or replacement screen", async ({ page }) => {
