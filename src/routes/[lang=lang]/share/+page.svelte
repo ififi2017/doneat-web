@@ -18,6 +18,8 @@
     type Device,
   } from "$lib/share/landing";
   import { APPLE_ITUNES_APP } from "$lib/site-links";
+  import { track } from "$lib/track";
+  import type { TrackedEvent } from "$lib/analytics-events";
 
   /**
    * The one landing page every share link opens (plan: `/share`, reading
@@ -35,6 +37,12 @@
     | { kind: "group"; shifts: Shift[] }
     | { kind: "plan" }
     | { kind: "none" };
+  const LANDED = {
+    share: "share_land",
+    reply: "share_reply_land",
+    group: "share_group_land",
+    plan: "share_plan_land",
+  } as const satisfies Record<Exclude<View["kind"], "none">, TrackedEvent>;
 
   let view = $state<View | null>(null);
   let nowMs = $state(Date.now());
@@ -63,6 +71,7 @@
   onMount(() => {
     device = detectDevice(navigator.userAgent, navigator.maxTouchPoints);
     view = read(location.search);
+    if (view.kind !== "none") track(LANDED[view.kind]);
     if (view.kind === "share") {
       const now = Date.now();
       myStart = view.theirs.start;
@@ -90,6 +99,7 @@
   async function openReply() {
     ShareSheet ??= (await import("$lib/components/ShareSheet.svelte")).default;
     replyOpen = true;
+    track("share_reply_open");
   }
 
   const store = $derived.by(() => {
@@ -129,8 +139,8 @@
     {#if device !== "desktop"}
       <h2>{device === "android" ? s.shareDownloadTitleAndroid : s.shareDownloadTitle}</h2>
     {/if}
-    <a class="primary" href={store[0].href} target="_blank" rel="noopener noreferrer">{store[0].label}</a>
-    <a class="quiet" href={store[1].href} target="_blank" rel="noopener noreferrer">{store[1].label}</a>
+    <a class="primary" href={store[0].href} target="_blank" rel="noopener noreferrer" onclick={() => track("share_app_open")}>{store[0].label}</a>
+    <a class="quiet" href={store[1].href} target="_blank" rel="noopener noreferrer" onclick={() => track("share_app_open")}>{store[1].label}</a>
   </section>
 {/snippet}
 
@@ -149,7 +159,7 @@
     <h1>{theirTile.phase === "done" ? s.shareAskRemaining : s.shareAskEnd}</h1>
     <div class="chips" role="group" aria-label={s.shareChipsLabel}>
       {#each choices as end (end)}
-        <button type="button" aria-pressed={myEnd === end} dir="ltr" onclick={() => (myEnd = end)}>{end}</button>
+        <button type="button" aria-pressed={myEnd === end} dir="ltr" onclick={() => { if (myEnd === null) track("share_compare"); myEnd = end; }}>{end}</button>
       {/each}
     </div>
     <p class="start">

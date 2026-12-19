@@ -2,17 +2,22 @@ import { decodeShift } from "../vendor/off-work-countdown/lib/share";
 import { isEntryPath, localizedEntry } from "../src/lib/entry";
 import { isLocale } from "../src/lib/locale";
 import { AASA_PATH, aasaResponse } from "./aasa";
+import { EVENTS_PATH, countEvent, type EventsEnv } from "./events";
 import { sharePreviewPng } from "./og";
 import { withShareMeta } from "./share-meta";
 
-interface Env {
+interface Env extends EventsEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
+interface Context {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 /**
- * The only code that runs on the server. It is stateless: it keeps no logs
- * and stores nothing. It does four things, and hands everything else to
- * the static files:
+ * The only code that runs on the server. It keeps no logs and stores
+ * nothing but anonymous daily event counts. It does five things, and hands
+ * everything else to the static files:
  *
  * - "/" and "/share" redirect to the visitor's language, keeping the query;
  *   a share link that lands on "/" goes to the share page.
@@ -20,11 +25,13 @@ interface Env {
  * - "/og/share.png?s=…" draws the preview image. It reads only `s`.
  * - "/.well-known/apple-app-site-association" lets the iPhone app open
  *   share links (see aasa.ts).
+ * - "POST /api/e" adds one to a fixed event's daily count (see events.ts).
  */
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: Context): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === AASA_PATH) return aasaResponse();
+    if (url.pathname === EVENTS_PATH) return countEvent(request, env, (p) => ctx?.waitUntil(p));
     if (isEntryPath(url.pathname)) {
       return new Response(null, {
         status: 302,
