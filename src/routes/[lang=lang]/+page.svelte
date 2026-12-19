@@ -22,6 +22,8 @@
   import Digits from "$lib/components/Digits.svelte";
   import { durationClock, timeOfDay, today } from "$lib/format";
   import { format } from "$lib/i18n";
+  import { locales } from "$lib/locale";
+  import { SITE_URL as SITE } from "$lib/site-links";
   import type { OvertimeDraft } from "$lib/overtime";
   import { withoutOvertime } from "@/lib/overtime-sheet-plan";
   import { isWithinWebReminderLead } from "@/lib/web-reminder";
@@ -706,8 +708,16 @@
 
 <svelte:window onkeydown={shortcut} />
 <svelte:head>
-  <title>{timer ? timer + " · DoneAt" : "DoneAt · " + data.strings.landingTagline}</title>
-  <meta name="description" content={data.strings.landingTagline} />
+  <title>{timer ? timer + " · DoneAt" : data.strings.seoTitle}</title>
+  <meta name="description" content={data.strings.seoDescription} />
+  <link rel="canonical" href={`${SITE}/${data.lang}/`} />
+  {#each locales as l (l)}<link rel="alternate" hreflang={l} href={`${SITE}/${l}/`} />{/each}
+  <link rel="alternate" hreflang="x-default" href={`${SITE}/`} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DoneAt" />
+  <meta property="og:url" content={`${SITE}/${data.lang}/`} />
+  <meta property="og:title" content={data.strings.seoTitle} />
+  <meta property="og:description" content={data.strings.seoDescription} />
 </svelte:head>
 
 {#if !settings.loaded || !settings.value.setupComplete || sameTime}

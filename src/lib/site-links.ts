@@ -1,4 +1,7 @@
 /** Links to DoneAt's other places. Nothing here carries pay or settings. */
+
+/** This site's own origin, for canonical and language links in the page head. */
+export const SITE_URL = "https://web.doneat.app";
 export const APP_STORE_URL = "https://apps.apple.com/app/id6802803318";
 /**
  * Safari's Smart App Banner, on the share landing only: the app (App Store
