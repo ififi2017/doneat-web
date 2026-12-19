@@ -26,5 +26,7 @@
   "webBridgeStart": "Bu vardiyayla başla",
   "webBridgeEdit": "Önce düzenle",
   "webAppLineLink": "App Store",
-  "webShareToday": "Bugünü paylaş"
+  "webShareToday": "Bugünü paylaş",
+  "seoTitle": "DoneAt web'de: tarayıcında iş çıkışı geri sayımı",
+  "seoDescription": "İş bitimine ne kadar kaldığını ve bugün ne kazandığını öğle molası, fazla mesai ve paylaşımla birlikte gör. Ayarların bu tarayıcıda kalır: kayıt yok, reklam yok."
 }

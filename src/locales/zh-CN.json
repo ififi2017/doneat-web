@@ -26,5 +26,7 @@
   "webBridgeStart": "用这个班次开始",
   "webBridgeEdit": "先改一下",
   "webAppLineLink": "App Store",
-  "webShareToday": "分享今天"
+  "webShareToday": "分享今天",
+  "seoTitle": "DoneAt 网页版：下班倒计时，打开浏览器就能用",
+  "seoDescription": "看离下班还有多久、今天已经赚了多少，支持午休、加班和分享。设置只存在这个浏览器里，不用注册，没有广告。"
 }

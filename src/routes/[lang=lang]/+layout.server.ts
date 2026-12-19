@@ -156,6 +156,9 @@ const KEYS = [
   "moodCelebrating",
   "moodCoffee",
   "moodCounting",
+  // Search results and link previews for the Now page.
+  "seoTitle",
+  "seoDescription",
 ] as const;
 
 export type StringKey = (typeof KEYS)[number];

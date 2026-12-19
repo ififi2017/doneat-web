@@ -26,5 +26,7 @@
   "webBridgeStart": "このシフトで始める",
   "webBridgeEdit": "先に調整する",
   "webAppLineLink": "App Store",
-  "webShareToday": "今日をシェア"
+  "webShareToday": "今日をシェア",
+  "seoTitle": "DoneAt ウェブ版: ブラウザで使える退勤カウントダウン",
+  "seoDescription": "退勤までの残り時間と今日の収入を、昼休みや残業も含めて確認でき、シェアもできます。設定はこのブラウザ内に保存され、登録も広告もありません。"
 }
