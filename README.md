@@ -15,10 +15,11 @@ body. Only names in `src/lib/analytics-events.ts` count. Nothing else is
 sent or stored: no cookie, identifier, IP, User-Agent, hours, pay or query
 string. Browsers with Global Privacy Control or Do Not Track send nothing.
 
-Counts go to Upstash Redis as `w:YYYY-MM-DD:<event>` (days in Beijing
-time), beside the classic site's `e:` and doneat.app's `s:` keys. Set
-`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as Worker secrets
-(`wrangler secret put`); without them nothing is counted.
+Counts go to the D1 database `doneat-web-events` (binding `EVENTS`), one
+row per day and event in table `event_counts` (`day` in Beijing time,
+`event`, `n`). The first deploy creates the database; the Worker creates
+the table on first use. Only `web.doneat.app` and local development count:
+Preview deployments share the binding and count nothing.
 
 ## Rules
 
