@@ -1,6 +1,8 @@
 <script module lang="ts">
   // Kept only during client navigation, so returning from settings resumes the water.
   let lastLevel: { fill: number; overflow: number } | null = null;
+  // Counted once per page load, not again when coming back from settings.
+  let counted = false;
 </script>
 
 <script lang="ts">
@@ -32,6 +34,7 @@
   import { requestNotificationPermission, showNotification } from "$lib/notify";
   import { settings } from "$lib/settings.svelte";
   import { trackTabVisibility } from "$lib/tab-visibility";
+  import { track } from "$lib/track";
   import {
     EASE_IN_OUT,
     EASE_OUT,
@@ -92,6 +95,7 @@
   async function openShare() {
     ShareSheet ??= (await import("$lib/components/ShareSheet.svelte")).default;
     shareOpen = true;
+    track("share_open");
   }
 
   // A shift brought from the classic site opens its drawer; the drawer and
@@ -106,6 +110,7 @@
     ]);
     bridgeShift = classicShift(location.search);
     if (!bridgeShift) return forgetBridgeLink();
+    track("bridge_land");
     BridgeSheet = sheet.default;
     bridgeOpen = true;
   }
@@ -119,6 +124,7 @@
     settings.set("endTime", bridgeShift.end);
     settings.set("setupComplete", start && bridgeShift.start !== bridgeShift.end);
     bridgeOpen = false;
+    track(start ? "bridge_start" : "bridge_edit");
   }
   $effect(() => {
     if (BridgeSheet && !bridgeOpen) untrack(forgetBridgeLink);
@@ -126,6 +132,8 @@
 
   onMount(() => {
     settings.load();
+    if (!counted && settings.value.setupComplete) track("now_open");
+    counted = true;
     if (new URLSearchParams(location.search).get("from") === "classic") openBridge();
     const stopVisibility = trackTabVisibility();
     const stopTick = startSecondTick(() => (nowMs = Date.now()));
@@ -225,6 +233,7 @@
       payMultiplier: result.multiplier,
     });
     overtimeOpen = false;
+    track("overtime_save");
   }
 
   function dropOvertime() {
@@ -234,7 +243,20 @@
     reminderFired = isWithinWebReminderLead(getShiftEndAtMs(shift), Date.now());
     clearWebOvertimeSession(overtimeStorage, WEB_OVERTIME_STORAGE_KEY);
     overtimeOpen = false;
+    track("overtime_remove");
   }
+
+  // A shift counts as complete only when it ends while the page is open:
+  // a page opened after the end has seen it run, but not finish.
+  let sawRunning = false;
+  $effect(() => {
+    const done = view?.done;
+    if (done === false) sawRunning = true;
+    else if (done && sawRunning) {
+      sawRunning = false;
+      track("shift_complete");
+    }
+  });
 
   // Each second: a waiting shift begins on time, a finished one rolls over to
   // the next day's once that is the current shift, and the reminder fires.
@@ -296,6 +318,7 @@
     previewTime = null;
     const target = mode === next ? "now" : next;
     if (mode === target) return;
+    if (target === "focus") track("focus_open");
     const before = surfaceCopy()?.querySelector(".big .digits, .word button")?.getBoundingClientRect();
     mode = target;
     if (!before || prefersReducedMotion()) return;
@@ -676,6 +699,7 @@
     lastLevel = { fill: 1 - setupLine, overflow: 0 };
     stage.fadeIn = true;
     settings.set("setupComplete", true);
+    track("setup_start");
     if (settings.value.reminder) await requestNotificationPermission();
   }
 </script>

@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import type { Strings } from "$lib/i18n";
   import { aboutUrl, appStoreUrl, classicUrl, privacyUrl } from "$lib/site-links";
+  import { track } from "$lib/track";
 
   /**
    * The page foot: the classic site, About and Privacy, always; and, where
@@ -41,7 +42,7 @@
     <p class="app">
       <span>
         {strings.webAppLine}
-        <a href={appStoreUrl("web4")} target="_blank" rel="noopener">{strings.webAppLineLink}</a>
+        <a href={appStoreUrl("web4")} target="_blank" rel="noopener" onclick={() => track("app_line_open")}>{strings.webAppLineLink}</a>
       </span>
       <button type="button" aria-label={strings.close} onclick={dismiss}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
@@ -51,7 +52,7 @@
     </p>
   {/if}
   <nav aria-label="DoneAt">
-    <a href={classicUrl(lang)} class="classic">{strings.webClassic}<span aria-hidden="true"> ↗</span></a>
+    <a href={classicUrl(lang)} class="classic" onclick={() => track("classic_open")}>{strings.webClassic}<span aria-hidden="true"> ↗</span></a>
     <span aria-hidden="true">·</span>
     <a href={aboutUrl(lang)}>{strings.aboutSection}</a>
     <span aria-hidden="true">·</span>

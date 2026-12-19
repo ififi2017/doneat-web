@@ -17,6 +17,7 @@
   import { drawCompareCard, drawShareCard, type ShareFormat, type ShareImage } from "$lib/share/image";
   import type { ReplyContent } from "$lib/share/landing";
   import { SHARE_BASE_URL } from "$lib/share/site";
+  import { track } from "$lib/track";
   import Sheet from "./Sheet.svelte";
 
   /**
@@ -158,6 +159,7 @@
     a.href = image.objectUrl;
     a.download = SHARE_IMAGE_FILENAME;
     a.click();
+    track("share_image_download");
   }
 
   async function shareImage() {
@@ -166,6 +168,7 @@
     if (!canNativeShareFiles([file])) return download();
     try {
       await navigator.share({ files: [file], text: fullText, title: "DoneAt" });
+      track("share_image_native");
     } catch {
       // Cancelled.
     }
@@ -176,6 +179,7 @@
     try {
       await navigator.clipboard.write([new ClipboardItem({ [image.blob.type]: image.blob })]);
       flash("image");
+      track("share_image_copy");
     } catch {
       // Not allowed here; the other ways still work.
     }
@@ -185,6 +189,7 @@
     try {
       await navigator.clipboard.writeText(fullText);
       flash("text");
+      track("share_text_copy");
     } catch {
       // Not allowed here.
     }
@@ -193,6 +198,7 @@
   async function shareText() {
     try {
       await navigator.share({ text: fullText, title: "DoneAt" });
+      track("share_text_native");
     } catch {
       // Cancelled.
     }
@@ -200,6 +206,7 @@
 
   function openPlatform(id: SharePlatform) {
     window.open(platformShareUrl[id](`${mood.emoji} ${message}`, textUrl), "_blank", "noopener,noreferrer");
+    track("share_platform");
   }
 </script>
 

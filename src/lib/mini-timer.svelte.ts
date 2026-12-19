@@ -4,6 +4,7 @@ import {
 } from "@/lib/countdown";
 import { clockValue } from "./day";
 import { durationClock } from "./format";
+import { track } from "./track";
 import { format, type Strings } from "./i18n";
 
 type DocumentPiP = {
@@ -253,6 +254,7 @@ class MiniTimer {
       this.display.host.requestAnimationFrame(() => presented = true);
       if (!this.shift) return this.close();
       this.active = true;
+      track("mini_open");
       window.addEventListener("pagehide", this.close);
       this.schedule();
     } catch (err) {

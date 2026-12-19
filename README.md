@@ -3,8 +3,23 @@
 DoneAt 4.0 on the web, served at `web.doneat.app`. A static SvelteKit app on
 Cloudflare Workers, in the Fill look the iOS and Android apps use.
 
-Hours and pay never leave the browser. The only server code is a stateless
-Worker that sends `/` to the visitor's language.
+Hours and pay never leave the browser. The only server code is a small
+Worker that sends `/` to the visitor's language, draws share previews and
+keeps anonymous daily event counts.
+
+## Event counts
+
+A few actions (opening the page, starting, sharing, overtime, the share
+page) add one to a daily count: `POST /api/e` with the event's name as the
+body. Only names in `src/lib/analytics-events.ts` count. Nothing else is
+sent or stored: no cookie, identifier, IP, User-Agent, hours, pay or query
+string. Browsers with Global Privacy Control or Do Not Track send nothing.
+
+Counts go to the D1 database `doneat-web-events` (binding `EVENTS`), one
+row per day and event in table `event_counts` (`day` in Beijing time,
+`event`, `n`). The first deploy creates the database; the Worker creates
+the table on first use. Only `web.doneat.app` and local development count:
+Preview deployments share the binding and count nothing.
 
 ## Rules
 
