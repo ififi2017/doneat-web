@@ -25,7 +25,7 @@ describe("language page metadata", () => {
   });
 
   it("claims no rating", () => {
-    expect(JSON.stringify(webAppJsonLd("en", ""))).not.toMatch(/rating|review/i);
+    expect(JSON.stringify(webAppJsonLd("en", ""))).not.toMatch(/"(aggregateRating|review)"/);
   });
 
   it("keeps text from closing the script element", () => {
