@@ -11,7 +11,8 @@
     "font:digits": "node scripts/build-digits-font.mjs",
     "check:size": "node scripts/check-bundle-size.mjs",
     "preview:worker": "wrangler dev --port 8788 --ip 127.0.0.1",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:indexnow": "node --test scripts/indexnow.test.mjs"
   },
   "repository": {
     "type": "git",

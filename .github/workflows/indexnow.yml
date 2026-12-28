@@ -1,0 +1,88 @@
+name: IndexNow
+# After Cloudflare puts a new production version live, tell IndexNow which
+# pages changed. It runs apart from the deploy, so a failure here never
+# affects the site. How it works: README.md, "IndexNow".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list the changed pages, send nothing'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+  checks: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+jobs:
+  # Workers Builds reports each deploy as a check run on the commit.
+  deployed:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      live: ${{ steps.wait.outputs.live }}
+    steps:
+      - name: Wait for Cloudflare to deploy this commit
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 60); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=Workers%20Builds%3A%20doneat-web" --jq \
+              '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages")] | sort_by(.started_at) | last | select(.status == "completed") | .conclusion') || result=''
+            case "$result" in
+              success) echo "live=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              '') sleep 15 ;;
+              *) echo "::notice::The deploy ended as $result, so there is nothing to announce"; exit 0 ;;
+            esac
+          done
+          echo "::warning::No finished deploy after 15 minutes; the next deploy will send these pages"
+
+  notify:
+    needs: deployed
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.deployed.outputs.live == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STATE: indexnow-state/state.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Get the page fingerprints of the last submission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          mkdir -p "$(dirname "$STATE")"
+          # Forks can upload artifacts under any name; take only this repo's own.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=indexnow-state&per_page=100" --jq \
+            "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID)] | sort_by(.created_at) | last | .id // empty")
+          if [ -n "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/state.zip"
+            unzip -o "$RUNNER_TEMP/state.zip" -d "$(dirname "$STATE")"
+          fi
+      - name: Send the changed pages
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          node scripts/indexnow.mjs --origin https://web.doneat.app \
+            --key-file static/0716709de5ab1246f1e76ba4292e3c99.txt \
+            --state "$STATE" $DRY_RUN
+      - name: Keep the fingerprints for next time
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexnow-state
+          path: ${{ env.STATE }}
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90

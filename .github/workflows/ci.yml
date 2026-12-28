@@ -23,6 +23,7 @@ jobs:
       - run: npm run check
       # Includes the upstream rule tests from the pinned submodule.
       - run: npm test
+      - run: npm run test:indexnow
       - run: npm run build
       # Resize, the layered copies' accessibility and the entry, in Chromium.
       - run: npx playwright install --with-deps chromium
