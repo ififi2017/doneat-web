@@ -65,9 +65,10 @@ may not raise it again on the same grounds.
 After each production deploy, `.github/workflows/indexnow.yml` tells
 [IndexNow](https://www.indexnow.org/) (Bing, Yandex, Naver, Seznam and Yep;
 not Google) which pages changed. On a push to `main` it waits for the
-`Workers Builds: doneat-web` check to succeed, reads the live sitemap and its
-pages, and sends those whose title, metadata, links or text differ from the
-last submission. Rebuilt CSS or JavaScript does not count as a change.
+`Workers Builds: doneat-web` check to succeed, builds the same commit, and
+sends the sitemap pages whose title, metadata, links or text differ from the
+last submission. Rebuilt CSS or JavaScript does not count as a change. It does
+not read the live site, where Cloudflare challenges automated visitors.
 
 It runs apart from the deploy, so a failed notice never affects the site. If
 IndexNow is busy, the next deploy sends the same pages again; a refused key

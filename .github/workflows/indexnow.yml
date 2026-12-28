@@ -53,10 +53,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          submodules: true
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
+      # The pages are read from a build of the deployed commit, not from the live
+      # site, where Cloudflare challenges automated visitors.
+      - run: npm ci
+      - run: npm run build
       - name: Get the page fingerprints of the last submission
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,7 +80,7 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
-          node scripts/indexnow.mjs --origin https://web.doneat.app \
+          node scripts/indexnow.mjs --origin https://web.doneat.app --dist build \
             --key-file static/0716709de5ab1246f1e76ba4292e3c99.txt \
             --state "$STATE" $DRY_RUN
       - name: Keep the fingerprints for next time

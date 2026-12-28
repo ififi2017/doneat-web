@@ -3,29 +3,27 @@
  * Tell IndexNow (Bing, Yandex, Naver and others; not Google) which pages changed.
  * Run by .github/workflows/indexnow.yml once a production deploy is live:
  *
- *   node scripts/indexnow.mjs --origin https://example.com --key-file public/<key>.txt \
- *     --state .indexnow/state.json [--dry-run]
+ *   node scripts/indexnow.mjs --origin https://example.com --dist dist \
+ *     --key-file public/<key>.txt --state indexnow-state/state.json [--dry-run]
  *
- * It reads the live sitemap and pages, fingerprints what a search engine would
- * read, and sends only the pages whose fingerprint differs from the state file
- * left by the last accepted submission, plus pages that are gone. Without a
- * state file every page counts as changed. Because it reads the live site, it
- * can never announce something visitors cannot see yet.
+ * It reads a build of the deployed commit, fingerprints what a search engine
+ * would read on each sitemap page, and sends only the pages whose fingerprint
+ * differs from the state file left by the last accepted submission, plus pages
+ * that are gone. Without a state file every page counts as changed. It does not
+ * read the live site: Cloudflare challenges automated visitors there.
  *
  * Exit code 1 means someone has to fix something (bad key, broken sitemap).
  * A busy or unreachable IndexNow only warns: the state stays as it was, so the
  * next deploy sends the same pages again.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const MAX_URLS = 10_000; // per request, from the IndexNow documentation
-const WORKERS = 4;
 const TIMEOUT_MS = 20_000;
 
 /**
@@ -61,112 +59,43 @@ export function fingerprint(html) {
 
 const locs = xml => [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&'));
 
-async function get(fetcher, url) {
-  return fetcher(url, {
-    redirect: 'manual',
-    headers: { 'User-Agent': 'indexnow-deploy-check', 'Accept-Language': 'en' },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+/** The built file behind a page address, or undefined when the build has none. */
+function pageFile(dist, url) {
+  const path = decodeURIComponent(new URL(url).pathname).replace(/\/$/, '');
+  return [`${path}/index.html`, `${path}.html`].map(name => join(dist, name)).find(existsSync);
 }
 
-async function text(fetcher, url) {
-  const response = await get(fetcher, url);
-  if (response.status !== 200) throw new Error(`${url} answered ${response.status}`);
-  return response.text();
-}
-
-/** Every page the live sitemap lists, following one level of sitemap index. */
-export async function sitemapPages(fetcher, origin, sitemap) {
-  const xml = await text(fetcher, sitemap);
+/** Every page the built sitemap lists, following one level of sitemap index. */
+export function sitemapPages(dist, origin, sitemap) {
   const own = url => new URL(url).origin === origin;
+  const xml = readFileSync(join(dist, sitemap), 'utf8');
   let pages = locs(xml);
   if (/<sitemapindex\b/.test(xml)) {
-    pages = (await Promise.all(pages.filter(own).map(url => text(fetcher, url)))).flatMap(locs);
+    pages = pages.filter(own).flatMap(url => locs(readFileSync(join(dist, new URL(url).pathname), 'utf8')));
   }
   pages = [...new Set(pages.filter(own))].sort();
   if (pages.length === 0) throw new Error(`${sitemap} lists no pages on ${origin}`);
   return pages;
 }
 
-/** URL → fingerprint for live pages. A page that does not answer 200 gets null. */
-export async function crawl(fetcher, pages) {
-  const result = {};
-  const queue = [...pages];
-  await Promise.all(Array.from({ length: WORKERS }, async () => {
-    for (let url; (url = queue.shift());) {
-      try { result[url] = fingerprint(await text(fetcher, url)); }
-      catch { result[url] = null; }
-    }
-  }));
-  return Object.fromEntries(pages.map(url => [url, result[url]]));
-}
-
-const differs = (now, before) => Object.keys(now).filter(url => now[url] && now[url] !== before[url]);
-
-/**
- * The host reports a deploy as done around the time the domain switches over,
- * so read until two passes in a row agree and show a change, or passes run out.
- */
-async function settle({ fetcher, origin, sitemap, before, passes, wait }) {
-  const pass = async () => crawl(fetcher, await sitemapPages(fetcher, origin, sitemap));
-  let now = await pass();
-  for (let n = 1; n < passes; n++) {
-    await wait();
-    const next = await pass();
-    const stable = JSON.stringify(next) === JSON.stringify(now);
-    now = next;
-    if (stable && differs(now, before).length) break;
+export async function run({ origin, key, dist, before, dryRun = false, sitemap = 'sitemap.xml', fetcher = fetch, log = console.log }) {
+  const state = {};
+  for (const url of sitemapPages(dist, origin, sitemap)) {
+    const file = pageFile(dist, url);
+    if (!file) throw new Error(`The sitemap lists ${url}, but the build has no such page`);
+    state[url] = fingerprint(readFileSync(file, 'utf8'));
   }
-  return now;
-}
-
-/**
- * Pages sent before that left the sitemap: `gone` when they now answer 404, 410
- * or a redirect, `unsure` when the site could not say (asked again next time).
- */
-async function checkMissing(fetcher, urls) {
-  const gone = [], unsure = [];
-  for (const url of urls) {
-    const status = await get(fetcher, url).then(response => response.status, () => 0);
-    if (status === 404 || status === 410 || (status >= 300 && status < 400)) gone.push(url);
-    else if (status !== 200) unsure.push(url);
-  }
-  return { gone, unsure };
-}
-
-/** Search engines check the key file, so it must be live before anything is sent. */
-async function waitForKey({ fetcher, keyLocation, key, passes, wait }) {
-  for (let n = 1; ; n++) {
-    const live = await text(fetcher, keyLocation).catch(error => error);
-    if (typeof live === 'string' && live.trim() === key) return;
-    if (n === passes) throw typeof live === 'string' ? new Error(`${keyLocation} does not contain the key`) : live;
-    await wait();
-  }
-}
-
-export async function run({
-  origin, key, before, dryRun = false, sitemap = `${origin}/sitemap.xml`,
-  fetcher = fetch, passes = 4, wait = () => sleep(30_000), log = console.log,
-}) {
-  const keyLocation = `${origin}/${key}.txt`;
-  if (!dryRun) await waitForKey({ fetcher, keyLocation, key, passes, wait });
-  const now = await settle({ fetcher, origin, sitemap, before, passes, wait });
-  const failed = Object.keys(now).filter(url => !now[url]);
-  if (failed.length) log(`::warning::${failed.length} sitemap page(s) did not answer 200 and are left out: ${failed.slice(0, 5).join(' ')}`);
-  if (failed.length === Object.keys(now).length) throw new Error('No sitemap page answered 200');
-
-  const changed = differs(now, before);
-  const missing = Object.keys(before).filter(url => !(url in now) && new URL(url).origin === origin);
-  const { gone, unsure } = await checkMissing(fetcher, missing);
+  const changed = Object.keys(state).filter(url => state[url] !== before[url]);
+  // A page that only left the sitemap still exists and is not announced.
+  const gone = Object.keys(before).filter(url => !(url in state) && new URL(url).origin === origin && !pageFile(dist, url));
   const urlList = [...changed, ...gone];
-  // A page that failed this time keeps its old fingerprint and is compared again next time.
-  const state = Object.fromEntries([...Object.keys(now), ...unsure].map(url => [url, now[url] ?? before[url]]).filter(([, hash]) => hash));
 
-  log(`${Object.keys(now).length} pages in the sitemap, ${changed.length} changed, ${gone.length} removed`);
+  log(`${Object.keys(state).length} pages in the sitemap, ${changed.length} changed, ${gone.length} removed`);
   for (const url of urlList) log(`  ${url}`);
-  if (urlList.length === 0) return { sent: [], state };
   if (dryRun) { log('Dry run: nothing sent'); return { sent: [], state: null }; }
+  if (urlList.length === 0) return { sent: [], state };
 
+  const keyLocation = `${origin}/${key}.txt`;
   for (let i = 0; i < urlList.length; i += MAX_URLS) {
     let status, detail = '';
     try {
@@ -199,7 +128,7 @@ function readState(file) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: {
-    origin: { type: 'string' }, 'key-file': { type: 'string' }, state: { type: 'string' },
+    origin: { type: 'string' }, dist: { type: 'string' }, 'key-file': { type: 'string' }, state: { type: 'string' },
     sitemap: { type: 'string' }, 'dry-run': { type: 'boolean', default: false },
   } });
   try {
@@ -208,7 +137,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       throw new Error('The key file must be named after the key it contains');
     }
     const { state } = await run({
-      origin: new URL(values.origin).origin, key, sitemap: values.sitemap,
+      origin: new URL(values.origin).origin, key, dist: values.dist, sitemap: values.sitemap,
       before: readState(values.state), dryRun: values['dry-run'],
     });
     if (state) {
