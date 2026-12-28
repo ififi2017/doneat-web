@@ -49,6 +49,7 @@ npm run dev
 | `npm run check:size` | First-load JavaScript budget (70 KB gzip, a hard ceiling; see below) |
 | `npm run preview:worker` | Build output behind the Worker, on port 8788 |
 | `npm run font:digits` | Rebuild the digit font subset |
+| `npm run test:indexnow` | Tests for the IndexNow script (no network) |
 
 ## JavaScript budget
 
@@ -58,6 +59,25 @@ raised the budget from 60 KB on 2026-12-10 so the web app could carry
 DoneAt 4.0's full iPhone motion without splitting the Now page or
 cutting motion. 70 KB is a hard ceiling: new features fit under it, and
 may not raise it again on the same grounds.
+
+## IndexNow
+
+After each production deploy, `.github/workflows/indexnow.yml` tells
+[IndexNow](https://www.indexnow.org/) (Bing, Yandex, Naver, Seznam and Yep;
+not Google) which pages changed. On a push to `main` it waits for the
+`Workers Builds: doneat-web` check to succeed, reads the live sitemap and its
+pages, and sends those whose title, metadata, links or text differ from the
+last submission. Rebuilt CSS or JavaScript does not count as a change.
+
+It runs apart from the deploy, so a failed notice never affects the site. If
+IndexNow is busy, the next deploy sends the same pages again; a refused key
+fails the run. The last fingerprints are the workflow artifact
+`indexnow-state`, kept 90 days; with none, every page is sent once. To list
+the changed pages without sending, run the workflow by hand.
+
+The key is the file `static/0716709de5ab1246f1e76ba4292e3c99.txt`; IndexNow
+keys are public by design. `scripts/indexnow.mjs` also lives in `doneat.app`;
+change both.
 
 ## Fonts
 
