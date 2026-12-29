@@ -60,6 +60,20 @@ DoneAt 4.0's full iPhone motion without splitting the Now page or
 cutting motion. 70 KB is a hard ceiling: new features fit under it, and
 may not raise it again on the same grounds.
 
+## Search and link previews
+
+Each language page's title, description, canonical and language links are in
+`src/routes/[lang=lang]/+page.svelte`. Its preview image and structured data
+come from `src/lib/page-meta.ts`, written into the HTML at build time so they
+add no JavaScript. The structured data says a free `WebApplication` by the same
+`Organization` as doneat.app, with no ratings: Google does not allow ratings
+copied from the app stores, so its Rich Results Test reports that field as
+missing.
+
+`static/og-1200x630.png` is doneat.app's preview image. Social sites cache it by
+address, so a new picture needs a new file name. Share links get their own image
+from the Worker (`worker/og.ts`).
+
 ## IndexNow
 
 After each production deploy, `.github/workflows/indexnow.yml` tells

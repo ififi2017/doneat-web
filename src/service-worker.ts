@@ -3,15 +3,18 @@
 /// <reference lib="webworker" />
 import { build, files, prerendered, version } from "$service-worker";
 import { isEntryPath, localizedEntry } from "./lib/entry";
+import { PREVIEW_IMAGE } from "./lib/page-meta";
 
 // Cache the language pages, but not their redirects. cache.addAll follows a
 // redirect and stores its final response under the original key. A navigation
 // with redirect mode "manual" cannot accept that response from respondWith.
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `doneat-web-${version}`;
+// Read by hosts and link previews, never by the app.
+const NOT_CACHED = ["/_headers", PREVIEW_IMAGE.path];
 const ASSETS = [
   ...build,
-  ...files.filter((f) => f !== "/_headers"),
+  ...files.filter((f) => !NOT_CACHED.includes(f)),
   ...prerendered.filter((path) => !isEntryPath(path)),
 ];
 
